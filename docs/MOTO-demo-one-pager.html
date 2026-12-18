@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>koVAI · MOTO — 4-minute live demo (presenter one-pager)</title>
+<style>
+  :root {
+    --navy: #0b2545; --blue: #1f5aa6; --ai: #0f766e; --green: #18794e; --amber: #a15c00; --red: #b42318;
+    --text: #17202b; --muted: #566273; --dim: #8590a0; --line: #dde3ea; --soft: #f5f7fa;
+    --tint-blue: #eaf1fb; --tint-ai: #e7f4f2; --tint-green: #e8f4ed;
+  }
+  * { box-sizing: border-box; }
+  @page { size: A4 landscape; margin: 7mm; }
+  html { background: #e9edf2; }
+  body { margin: 0; font: 10.6px/1.36 "Inter", "Segoe UI", system-ui, sans-serif; color: var(--text); }
+  .page { width: 297mm; min-height: 210mm; margin: 16px auto; background: #fff; padding: 9mm 10mm 8mm; box-shadow: 0 6px 30px rgba(16,24,40,.15); }
+  @media print { html { background: #fff; } .page { margin: 0; box-shadow: none; width: auto; min-height: 0; padding: 0; } .noprint { display: none; } }
+
+  header { display: flex; align-items: center; gap: 14px; background: var(--navy); color: #fff; border-radius: 8px; padding: 8px 14px; }
+  header .kovai { font-weight: 800; font-size: 18px; } header .kovai b { color: #8fbbec; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 700; }
+  header .sub { color: #c4d1e3; font-size: 11px; }
+  header .sp { flex: 1; }
+  header .clock { font-weight: 800; font-size: 22px; letter-spacing: .5px; color: #fff; border: 1.5px solid rgba(255,255,255,.35); border-radius: 8px; padding: 2px 10px; }
+  header .facts { text-align: right; font-size: 10.5px; color: #c4d1e3; line-height: 1.5; }
+  header .facts b { color: #fff; }
+
+  .cast { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin: 7px 0; }
+  .who { border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; background: var(--soft); }
+  .who .r { font-size: 9px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--blue); }
+  .who .n { font-weight: 700; color: var(--navy); font-size: 12.5px; }
+  .who .t { font: 9.5px "Cascadia Mono", Consolas, monospace; color: var(--muted); word-break: break-all; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 9.5px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); padding: 5px 7px; background: var(--soft); border-bottom: 1.5px solid var(--line); }
+  td { padding: 4px 7px; border-bottom: 1px solid #e8ecf1; vertical-align: top; }
+  td.tm { font-weight: 800; color: var(--navy); white-space: nowrap; font-size: 12px; }
+  td.tm small { display: block; font-weight: 600; color: var(--dim); font-size: 9.5px; }
+  td.pp b { color: var(--navy); }
+  td.pp span { display: block; color: var(--muted); font-size: 10px; }
+  td.pp span.tag { display: inline-block; margin-top: 2px; }
+  .clicks { margin: 0; padding-left: 15px; } .clicks li { margin: 1px 0; }
+  .k { display: inline-block; font-size: 10px; font-weight: 600; border: 1px solid #c9d2dd; border-radius: 4px; padding: 0 5px; background: #fff; white-space: nowrap; }
+  .say { color: #134e48; background: var(--tint-ai); border-left: 3px solid var(--ai); padding: 3px 7px; border-radius: 0 5px 5px 0; font-style: italic; }
+  .see { color: #11593a; }
+  .see::before { content: "✓ "; font-weight: 800; color: var(--green); }
+  .tag { display: inline-block; font-size: 9px; font-weight: 700; padding: 0 6px; border-radius: 999px; letter-spacing: .3px; }
+  .t-r { color: var(--blue); background: var(--tint-blue); } .t-a { color: var(--ai); background: var(--tint-ai); } .t-h { color: var(--green); background: var(--tint-green); }
+
+  .foot { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; margin-top: 7px; }
+  .box { border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; }
+  .box h3 { margin: 0 0 3px; font-size: 10.5px; letter-spacing: .6px; text-transform: uppercase; color: var(--navy); }
+  .box ol, .box ul { margin: 0; padding-left: 15px; } .box li { margin: 1px 0; }
+  .box.warn { border-color: #efd3a3; background: #fffaf1; }
+  .noprint { text-align: center; margin: 10px 0 0; font: 12px "Segoe UI", sans-serif; color: var(--muted); }
+  .noprint button { font: inherit; padding: 5px 12px; border-radius: 6px; border: 1px solid #c9d2dd; background: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="noprint"><button type="button" onclick="window.print()">Print / save as PDF</button> · fits one A4 landscape page</div>
+<div class="page">
+
+<header>
+  <span class="kovai">ko<b>VAI</b></span>
+  <div><h1>MOTO live demo — presenter one-pager</h1><div class="sub">Rules decide · AI prepares · Humans approve · Everything audited</div></div>
+  <span class="sp"></span>
+  <div class="facts">App <b>http://localhost:8010</b> · business date <b>18 Dec 2026</b><br />Renewal window <b>30–60 days</b> · LLM <b>GenAI Lab gpt-4.1-mini</b></div>
+  <span class="clock">4:00</span>
+</header>
+
+<div class="cast">
+  <div class="who"><div class="r">Configuration admin</div><div class="n">Config Admin</div><div class="t">/?as=ADMIN-01#/scheduler</div></div>
+  <div class="who"><div class="r">Officer · owns Divya</div><div class="n">Priya Raman</div><div class="t">/?as=OFF-01#/queue</div></div>
+  <div class="who"><div class="r">Officer · owns Rahul</div><div class="n">Karthik Subramanian</div><div class="t">/?as=OFF-02#/queue</div></div>
+  <div class="who"><div class="r">Underwriter</div><div class="n">Anita George</div><div class="t">/?as=UW-01#/queue</div></div>
+  <div class="who"><div class="r">Servicing team lead</div><div class="n">Rohit Das</div><div class="t">/?as=LEAD-01#/dashboard</div></div>
+</div>
+
+<table>
+  <tr><th style="width:62px">Time</th><th style="width:150px">Persona · customer</th><th>Clicks</th><th style="width:235px">What the audience sees</th><th style="width:205px">Say</th></tr>
+  <tr>
+    <td class="tm">0:00<small>30 s</small></td>
+    <td class="pp"><b>Config Admin</b><span>Scheduler</span> <span class="tag t-r">RULES</span></td>
+    <td><ol class="clicks"><li><span class="k">Run renewal check</span></li><li>Click it <b>again</b></li></ol></td>
+    <td><div class="see">Run 1: exactly <b>2 tasks</b> — POL-1002 Divya Nair (30 d → Priya), POL-1003 Rahul Menon (60 d → Karthik). 29-day and 61-day policies skipped.</div><div class="see">Run 2: <b>0 created</b>, duplicates skipped.</div></td>
+    <td><div class="say">“Rules, not AI, decide who gets a task — once per policy per renewal cycle.”</div></td>
+  </tr>
+  <tr>
+    <td class="tm">0:30<small>70 s</small></td>
+    <td class="pp"><b>Priya Raman</b><span>Divya Nair · Maruti Swift 2020 · WhatsApp</span> <span class="tag t-a">AI</span> <span class="tag t-h">HUMAN</span></td>
+    <td><ol class="clicks"><li>Refresh queue (F5) → open <b>Divya Nair</b></li><li>Point at <b>AI coverage briefing</b> + source tags</li><li>Draft studio <span class="k">WhatsApp</span> → <span class="k">Regenerate draft</span> → <span class="k">Approve</span></li><li><span class="k">Log attempt</span> (WhatsApp · Reached), notes: <i>“Customer happy with cover, wants to renew now”</i></li><li><span class="k">AI: notes → intent</span> → <span class="k">Confirm Renew</span></li></ol></td>
+    <td><div class="see">Price <b>₹9,190 – ₹10,160</b> (−13.6%), NCB <b>35% → 45%</b>, explained line by line.</div><div class="see">Grounding check: every figure matches the record.</div><div class="see">Status → <b>Renewal In Progress</b>.</div></td>
+    <td><div class="say">“AI did the preparation in seconds. Priya approved every word before anything went out.”</div></td>
+  </tr>
+  <tr>
+    <td class="tm">1:40<small>15 s</small></td>
+    <td class="pp"><b>Priya Raman</b><span>tries Rahul's task</span> <span class="tag t-r">RULES</span></td>
+    <td>Change URL hash to <span class="k">#/task/TSK-1003-2027-R1</span></td>
+    <td><div class="see"><b>Access restricted</b> — and the attempt is in the audit log.</div></td>
+    <td><div class="say">“Officers only ever see their own book.”</div></td>
+  </tr>
+  <tr>
+    <td class="tm">1:55<small>55 s</small></td>
+    <td class="pp"><b>Karthik Subramanian</b><span>Rahul Menon · Honda City 2021 · Email</span> <span class="tag t-a">AI</span> <span class="tag t-h">HUMAN</span></td>
+    <td><ol class="clicks"><li>Refresh queue → open <b>Rahul Menon</b></li><li>Show price + <b>UW Pending</b> panel</li><li><span class="k">Email</span> draft → <span class="k">Approve</span> → <span class="k">Log attempt</span></li><li>Notes: <i>“Busy this week, asked to call back on 23 Dec”</i> → <span class="k">AI: notes → intent</span> → confirm <b>Follow up</b></li></ol></td>
+    <td><div class="see">Price <b>₹20,610 – ₹22,780</b> (<b>+29.1%</b>): 2 claims reset NCB 20% → 0%, so it's flagged for the underwriter and Renew is blocked.</div><div class="see">Task back in Karthik's queue, dated <b>23 Dec</b>.</div></td>
+    <td><div class="say">“The AI turns free-text notes into a dated follow-up — Karthik just confirms.”</div></td>
+  </tr>
+  <tr>
+    <td class="tm">2:50<small>30 s</small></td>
+    <td class="pp"><b>Anita George</b><span>Rahul's renewal</span> <span class="tag t-h">HUMAN</span></td>
+    <td><ol class="clicks"><li>Open <b>Rahul Menon</b> → Underwriter approval</li><li>Click the middle amount (≈ <b>₹21,690</b>), add a note → <span class="k">Approve premium</span></li></ol></td>
+    <td><div class="see">UW chip turns <b>Approved</b>; Karthik can now renew at the approved premium.</div></td>
+    <td><div class="say">“Anything outside the normal price band needs a human underwriter.”</div></td>
+  </tr>
+  <tr>
+    <td class="tm">3:20<small>40 s</small></td>
+    <td class="pp"><b>Rohit Das</b><span>Command Deck → Tokenomics</span> <span class="tag t-r">GOVERN</span></td>
+    <td><ol class="clicks"><li>Click the <span class="k">Renewals initiated</span> tile → filtered list</li><li>Open <span class="k">Tokenomics</span> → spend by user and by AI feature</li></ol></td>
+    <td><div class="see">Team view of open tasks, follow-ups and lapsing customers, each one clickable.</div><div class="see">Every AI call metered and attributed: about <b>₹0.43 per renewal</b> journey.</div></td>
+    <td><div class="say">“Every renewal on time, every call AI-prepared, every decision human — and every token accounted for.”</div></td>
+  </tr>
+</table>
+
+<div class="foot">
+  <div class="box">
+    <h3>Before you start (2 min)</h3>
+    <ol>
+      <li>Config Admin → Configuration → AI provider → <span class="k">Test again</span> (AI pill green “live”).</li>
+      <li>Configuration → <b>Reset · full portfolio</b>.</li>
+      <li>Open the 5 tabs above in order; zoom browser to 90%.</li>
+      <li>Close notifications; keep this sheet beside the laptop.</li>
+    </ol>
+  </div>
+  <div class="box">
+    <h3>If you have spare time (+30 s each)</h3>
+    <ul>
+      <li><b>Ask MOTO</b> (<span class="k">Ctrl K</span>) as Priya: “Who should I call first today?”</li>
+      <li><b>Photo discount</b>: Priya → Vivaan Das (POL-1025) → upload car photo → AI condition 4/5 → <b>−3% own damage</b> → Accept.</li>
+      <li><b>VAHAN</b>: Fetch from VAHAN → PUC expired chip.</li>
+    </ul>
+  </div>
+  <div class="box warn">
+    <h3>If something breaks</h3>
+    <ul>
+      <li>LLM slow/down: carry on — drafts come from the <b>template engine</b> (amber badge), same facts.</li>
+      <li>Data out of order: Config Admin → <b>Reset · full portfolio</b>, re-run step 1.</li>
+      <li>App down: <b>start.bat</b>, or switch to the deck's backup slide.</li>
+      <li>Proof in one click: Config Admin → <b>Demo Check</b> (10/10).</li>
+    </ul>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
