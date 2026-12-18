@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>koVAI · MOTO — AI-assisted motor renewal (AI Friday S3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #05070f; --panel: rgba(14, 22, 46, .72); --line: rgba(120,160,255,.16); --line2: rgba(0,229,255,.42);
+    --text: #e8eeff; --muted: #9aa6c8; --dim: #66729a;
+    --cyan: #00e5ff; --violet: #a855f7; --pink: #ff3d81; --lime: #39ff88; --amber: #ffb020;
+    --display: "Orbitron", "Segoe UI", sans-serif; --body: "Space Grotesk", "Segoe UI", system-ui, sans-serif; --mono: "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--text); font-family: var(--body); overflow: hidden; }
+  #viewport { position: fixed; inset: 0; display: grid; place-items: center; }
+  #stage { width: 1600px; height: 900px; position: relative; transform-origin: center center; }
+  .slide { position: absolute; inset: 0; padding: 64px 80px 70px; display: none; flex-direction: column; overflow: hidden;
+    background: radial-gradient(45% 50% at 8% 0%, rgba(0,229,255,.14), transparent 70%), radial-gradient(40% 50% at 100% 10%, rgba(168,85,247,.16), transparent 70%),
+                radial-gradient(50% 40% at 60% 110%, rgba(255,61,129,.09), transparent 70%), var(--bg); }
+  .slide.on { display: flex; animation: rise .45s ease both; }
+  .slide::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -40%; height: 70%; pointer-events: none; opacity: .35;
+    background: linear-gradient(rgba(0,229,255,.18) 1px, transparent 1px) 0 0 / 70px 70px, linear-gradient(90deg, rgba(0,229,255,.18) 1px, transparent 1px) 0 0 / 70px 70px;
+    transform: perspective(500px) rotateX(62deg); mask-image: linear-gradient(transparent, #000 60%); -webkit-mask-image: linear-gradient(transparent, #000 60%); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .slide.on { animation: none; } }
+
+  .top { position: absolute; top: 22px; left: 80px; right: 80px; display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); z-index: 2; }
+  .top .kovai { font-family: var(--display); font-weight: 800; color: var(--text); letter-spacing: 1px; font-size: 15px; }
+  .top .sp { flex: 1; }
+  .tcs { background: #fff; border-radius: 9px; padding: 4px 9px; display: inline-flex; align-items: center; }
+  .tcs img { height: 22px; display: block; }
+  .kovai b, .grad { background: linear-gradient(90deg, var(--cyan), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  .kicker { font: 600 14px var(--mono); color: var(--cyan); letter-spacing: 2px; text-transform: uppercase; margin-top: 18px; }
+  h1 { font-family: var(--display); font-weight: 800; font-size: 46px; line-height: 1.1; margin: 10px 0 8px; letter-spacing: .5px; }
+  h2 { font-family: var(--display); font-weight: 800; font-size: 38px; line-height: 1.12; margin: 8px 0 6px; }
+  .lead { font-size: 22px; color: #cdd6f4; line-height: 1.45; max-width: 1300px; margin: 6px 0 0; }
+  .body { flex: 1; min-height: 0; margin-top: 26px; position: relative; z-index: 1; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card { border: 1px solid var(--line); background: var(--panel); border-radius: 16px; padding: 20px 22px; backdrop-filter: blur(10px); }
+  .card h3 { margin: 0 0 8px; font-size: 21px; display: flex; align-items: center; gap: 10px; }
+  .card p, .card li { font-size: 17.5px; color: #cdd6f4; line-height: 1.45; margin: 0; }
+  .card ul { margin: 6px 0 0; padding-left: 20px; } .card li { margin: 5px 0; }
+  .ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; flex: none;
+    border: 1px solid var(--line2); background: rgba(0,229,255,.08); color: var(--cyan); }
+  .c-v { border-color: rgba(168,85,247,.5); } .c-v .ico { border-color: rgba(168,85,247,.6); background: rgba(168,85,247,.12); color: #d4b3ff; }
+  .c-l { border-color: rgba(57,255,136,.4); } .c-l .ico { border-color: rgba(57,255,136,.5); background: rgba(57,255,136,.08); color: var(--lime); }
+  .c-p { border-color: rgba(255,61,129,.45); } .c-p .ico { border-color: rgba(255,61,129,.55); background: rgba(255,61,129,.1); color: #ff8ab3; }
+  .c-a { border-color: rgba(255,176,32,.45); } .c-a .ico { border-color: rgba(255,176,32,.55); background: rgba(255,176,32,.1); color: var(--amber); }
+  .tag { display: inline-block; font: 600 12.5px var(--mono); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line2); color: #bff6ff; background: rgba(0,229,255,.07); }
+  .tag.v { border-color: rgba(168,85,247,.55); color: #dcc6ff; background: rgba(168,85,247,.1); }
+  .tag.l { border-color: rgba(57,255,136,.5); color: #c9ffe0; background: rgba(57,255,136,.07); }
+  .tag.a { border-color: rgba(255,176,32,.55); color: #ffe2a3; background: rgba(255,176,32,.08); }
+  .tag.p { border-color: rgba(255,61,129,.55); color: #ffc2d6; background: rgba(255,61,129,.08); }
+  table { width: 100%; border-collapse: collapse; font-size: 17px; }
+  th { text-align: left; font: 600 12.5px var(--mono); letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  td { padding: 11px 12px; border-bottom: 1px solid rgba(120,160,255,.08); vertical-align: top; color: #d7def5; line-height: 1.35; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); } .small { font-size: 15px; } .tiny { font-size: 13px; color: var(--dim); }
+  .shot { border-radius: 14px; border: 1px solid var(--line2); box-shadow: 0 0 40px rgba(0,229,255,.15); display: block; width: 100%; height: auto; }
+  .big { font-family: var(--display); font-weight: 800; font-size: 54px; line-height: 1; }
+  .src { position: absolute; left: 80px; right: 80px; bottom: 26px; font-size: 13px; color: var(--dim); z-index: 2; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+  /* flow strip */
+  .flow { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; align-items: stretch; }
+  .step { border-radius: 14px; padding: 14px 12px; border: 1px solid; position: relative; min-height: 150px; background: var(--panel); }
+  .step b { display: block; font-size: 16.5px; margin: 6px 0 4px; line-height: 1.25; }
+  .step span { font-size: 14px; color: var(--muted); line-height: 1.35; display: block; }
+  .step .who { font: 600 11px var(--mono); letter-spacing: 1.5px; text-transform: uppercase; }
+  .step.r { border-color: rgba(0,229,255,.45); } .step.r .who { color: var(--cyan); }
+  .step.a { border-color: rgba(168,85,247,.55); } .step.a .who { color: #c99bff; }
+  .step.h { border-color: rgba(57,255,136,.5); } .step.h .who { color: var(--lime); }
+  .step.g { border-style: dashed; border-width: 2px; }
+  .step:not(:last-child)::after { content: "›"; position: absolute; right: -10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 22px; z-index: 1; }
+
+  /* bars */
+  .bar { display: grid; grid-template-columns: 210px 1fr 120px; align-items: center; gap: 14px; margin: 9px 0; font-size: 16px; }
+  .bar .tr { height: 14px; border-radius: 0 5px 5px 0; background: rgba(120,160,255,.09); }
+  .bar .fl { height: 100%; border-radius: 0 5px 5px 0; background: var(--cyan); box-shadow: 0 0 12px rgba(0,229,255,.35); }
+  .bar .v { text-align: right; font-family: var(--mono); font-size: 15px; }
+
+  /* chrome */
+  #hud { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.06); z-index: 10; }
+  #hud div { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet), var(--pink)); width: 0; transition: width .3s; }
+  #meta { position: fixed; right: 16px; bottom: 12px; font: 12px var(--mono); color: var(--dim); z-index: 10; display: flex; gap: 12px; align-items: center; }
+  #meta button { font: inherit; color: var(--muted); background: rgba(10,16,34,.8); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  #meta button:hover, #meta button:focus-visible { color: var(--text); border-color: var(--line2); outline: none; }
+  #notes { position: fixed; left: 16px; right: 16px; bottom: 44px; max-height: 34vh; overflow: auto; display: none; z-index: 11;
+    background: rgba(8,12,26,.96); border: 1px solid var(--line2); border-radius: 14px; padding: 14px 18px; font-size: 16px; line-height: 1.5; color: #dfe6ff; }
+  #notes.on { display: block; }
+  #notes .t { font: 600 12px var(--mono); color: var(--cyan); letter-spacing: 1.5px; margin-bottom: 6px; }
+  aside.notes { display: none; }
+  @media print {
+    html, body { overflow: visible; background: #05070f; } #viewport { position: static; display: block; } #stage { transform: none !important; }
+    .slide { display: flex !important; position: relative; page-break-after: always; break-after: page; animation: none; }
+    #hud, #meta, #notes { display: none !important; } @page { size: 1600px 900px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<!-- ============================================================ 1 · title -->
+<section class="slide" data-time="0:20" data-title="Title">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span>Insurance Company</span><span class="sp"></span><span>AI Friday · Season 3</span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="body" style="display:grid; grid-template-columns: 1.05fr .95fr; gap: 50px; align-items: center; margin-top: 40px">
+    <div>
+      <div class="kicker">AI-assisted policy renewal &amp; customer engagement</div>
+      <h1 style="font-size:64px">MOTO<br /><span class="grad">renewal workbench</span></h1>
+      <p class="lead">Turning motor-insurance renewal from manual expiry chasing into an AI-prepared, human-approved, fully audited conversation.</p>
+      <div class="pill-row">
+        <span class="tag">Rules decide eligibility</span><span class="tag v">AI prepares</span><span class="tag l">Humans approve</span><span class="tag a">Every step audited</span>
+      </div>
+    </div>
+    <img class="shot" src="{{IMG_LOGIN}}" alt="MOTO login screen with personas" />
+  </div>
+  <aside class="notes">Open with the one-line promise: the system finds every renewal on time, AI does the preparation, people make every decision. koVAI is our fictional insurer; MOTO is the officer workbench we built for the hackathon.</aside>
+</section>
+
+<!-- ============================================================ 2 · industry challenge -->
+<section class="slide" data-time="1:15" data-title="Industry challenge">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span class="sp"></span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="kicker">1 · Industry challenge</div>
+  <h2>Motor renewal and underwriting still run on calendars, spreadsheets and last year's data</h2>
+  <div class="body grid3">
+    <div class="card c-p"><h3><span class="ico">⏱</span>Late, manual outreach</h3><p>Officers track expiries by hand. Reminders go out late or twice, and once a policy lapses the customer is often lost to a competitor — or drives uninsured.</p></div>
+    <div class="card c-a"><h3><span class="ico">📄</span>Pricing on stale data</h3><p>Renewal price is set from last year's file. No current view of vehicle condition, pollution certificate (PUC), loan status or fresh damage before the quote.</p></div>
+    <div class="card c-v"><h3><span class="ico">💬</span>Hard-to-explain price</h3><p>NCB slabs, IDV depreciation and claim loading confuse customers. Explanations vary by officer — a mis-selling and complaint risk.</p></div>
+    <div class="card"><h3><span class="ico">🛡</span>Compliance &amp; trust</h3><p>Disclosures must quote recorded terms only. A valid PUC is expected at renewal. Every contact — and any AI use — must be explainable and auditable.</p></div>
+    <div class="card c-p"><h3><span class="ico">🔍</span>Fraud &amp; pre-existing damage</h3><p>Break-in renewals need an inspection; without one, existing damage gets insured and later claimed.</p></div>
+    <div class="card c-l"><h3><span class="ico">⚡</span>Officer productivity</h3><p>Most of an officer's time goes into preparing a call — reading the file, working out the price, drafting the message — not the conversation itself.</p></div>
+  </div>
+  <aside class="notes">Pick two of these to land with emphasis: late manual outreach (lost renewals) and pricing on stale data. Keep it qualitative — these are the pains our problem statement describes.</aside>
+</section>
+
+<!-- ============================================================ 3 · use case relevance -->
+<section class="slide" data-time="1:00" data-title="Use case">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span class="sp"></span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="kicker">2 · The use case we were given</div>
+  <h2>Find every renewal in time, prepare the officer, record what the customer decides</h2>
+  <div class="body">
+    <div class="card" style="padding: 8px 14px">
+      <table>
+        <tr><th style="width:44%">Problem-statement requirement</th><th style="width:30%">Industry challenge it answers</th><th>How MOTO meets it</th></tr>
+        <tr><td>Scheduled check creates <b>one outreach task per policy per renewal cycle</b> inside a configurable 30–60-day window</td><td>Late, manual outreach</td><td><span class="tag">rules</span> idempotent scheduler, unique key</td></tr>
+        <tr><td>Officers see <b>only their assigned policies</b></td><td>Compliance &amp; trust</td><td><span class="tag">rules</span> server-side scope, denials audited</td></tr>
+        <tr><td>Plain-language account of <b>coverage, claims, NCB and pricing</b></td><td>Hard-to-explain price</td><td><span class="tag v">AI</span> briefing with source tags + explainable price</td></tr>
+        <tr><td>Drafts in the customer's channel using <b>recorded terms only</b>; <b>officer reviews before outreach</b></td><td>Compliance · productivity</td><td><span class="tag v">AI</span> drafts + grounding check · <span class="tag l">human</span> approval gate</td></tr>
+        <tr><td>Record <b>renew / follow-up / decline</b>; follow-up becomes a <b>dated queue action</b>; renewal only after intent</td><td>Lost renewals</td><td><span class="tag v">AI</span> notes → intent · <span class="tag l">human</span> confirms</td></tr>
+        <tr><td><i>Our extensions:</i> underwriter gate, photo inspection, VAHAN/PUC check, tokenomics</td><td>Stale data · fraud · cost control</td><td><span class="tag a">extended</span> beyond the brief</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">Read the left column as "what was asked", then the middle as "why it matters". Point out the last row: we went beyond the brief on underwriting, inspection and cost governance.</aside>
+</section>
+
+<!-- ============================================================ 4 · HITL -->
+<section class="slide" data-time="1:30" data-title="AI + human in the loop">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span class="sp"></span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="kicker">3 · Reimagined with AI — humans stay in the loop</div>
+  <h2>AI prepares and suggests. Rules enforce. People decide.</h2>
+  <div class="body">
+    <div class="flow">
+      <div class="step r g"><div class="who">Rules</div><b>Daily renewal check</b><span>30–60 days, one task per cycle, right officer</span></div>
+      <div class="step a"><div class="who">AI</div><b>Mission brief &amp; briefing</b><span>who to call first; coverage, NCB, price in plain words</span></div>
+      <div class="step a"><div class="who">AI</div><b>Draft in preferred channel</b><span>call · email · WhatsApp; figures checked against record</span></div>
+      <div class="step h g"><div class="who">Officer</div><b>Edits &amp; approves</b><span>no outreach is possible before approval</span></div>
+      <div class="step a"><div class="who">AI</div><b>Notes → intent</b><span>renew / follow-up date / decline reason</span></div>
+      <div class="step h g"><div class="who">Officer</div><b>Confirms intent</b><span>nothing saved until confirmed</span></div>
+      <div class="step h g"><div class="who">Underwriter</div><b>Approves out-of-band price</b><span>only when flagged; renew blocked till then</span></div>
+      <div class="step r"><div class="who">Rules</div><b>Renew · follow-up · close</b><span>status, dated queue action, full audit trail</span></div>
+    </div>
+    <div class="grid3" style="margin-top: 22px">
+      <div class="card"><h3><span class="ico">⚙</span>Rules decide</h3><ul><li>Eligibility window &amp; task creation</li><li>Officer scope (who sees what)</li><li>Price band, underwriter trigger</li><li>Photo-discount rule (5% / 3% / 0%)</li></ul></div>
+      <div class="card c-v"><h3><span class="ico">✦</span>AI prepares</h3><ul><li>Briefings, drafts, objection help</li><li>Call notes → structured intent</li><li>Vision check of the customer's car photo</li><li>Ask MOTO copilot over the officer's own book</li></ul></div>
+      <div class="card c-l"><h3><span class="ico">✓</span>Humans decide</h3><ul><li>Officer approves every message</li><li>Officer confirms intent &amp; accepts discounts</li><li>Underwriter sets out-of-band premiums</li><li>Compliance reviews prompt → output → final</li></ul></div>
+    </div>
+  </div>
+  <aside class="notes">This is the heart of the pitch. Walk the strip left to right: cyan is rules, violet is AI, green is a human decision; dashed borders are hard gates the software enforces. AI never creates tasks, never sends anything and never sets a price.</aside>
+</section>
+
+<!-- ============================================================ 5 · demo scenario -->
+<section class="slide" data-time="1:00" data-title="Demo scenario">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span class="sp"></span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="kicker">3a · Demo scenario — business date fixed at 18 Dec 2026</div>
+  <h2>Two customers, five personas, one repeatable story</h2>
+  <div class="body grid2" style="grid-template-columns: 1.15fr .85fr">
+    <div class="card" style="padding: 8px 14px">
+      <table>
+        <tr><th>#</th><th>Who</th><th>What you will see</th></tr>
+        <tr><td class="mono">1</td><td>Scheduler</td><td>Run 1 creates exactly 2 tasks (<b>30d</b> POL-1002 → Priya, <b>60d</b> POL-1003 → Karthik); 29d and 61d excluded. Run 2 creates <b>0</b>.</td></tr>
+        <tr><td class="mono">2</td><td>Priya</td><td>Divya Nair: AI briefing, NCB 35%→45%, WhatsApp draft passes the grounding check, approve → log → notes → <b>Renew</b>.</td></tr>
+        <tr><td class="mono">3</td><td>Priya</td><td>Opens Karthik's customer → <b>403 access restricted</b>, logged.</td></tr>
+        <tr><td class="mono">4</td><td>Karthik</td><td>Rahul Menon: +29.1% (claim resets NCB), email draft, "call back 23 Dec" → <b>Follow-up 23 Dec</b>.</td></tr>
+        <tr><td class="mono">5</td><td>Anita (UW)</td><td>Approves the flagged premium — renewal unblocked.</td></tr>
+        <tr><td class="mono">6</td><td>Officer</td><td>Customer's car photo → AI inspection → <b>3–5% own-damage discount</b>; VAHAN shows <b>PUC expired</b>.</td></tr>
+        <tr><td class="mono">7</td><td>Lead · Compliance · Admin</td><td>Command deck, AI prompt/output trace, <b>Tokenomics</b>, one-click Demo Check 10/10.</td></tr>
+      </table>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:16px">
+      <img class="shot" src="{{IMG_QUEUE}}" alt="Officer work queue with AI mission brief" />
+      <div class="card c-l" style="text-align:center"><div class="big grad" style="font-size:40px">→ LIVE DEMO</div><div class="muted small" style="margin-top:6px">~6 minutes · fallback: backup slide at the end</div></div>
+    </div>
+  </div>
+  <aside class="notes">Set up the story in one breath, then switch to the browser. Pre-demo: Config Admin → Test connection (green live) → Reset · full portfolio. Keep a second window logged in as Priya for the 403 moment.</aside>
+</section>
+
+<!-- ============================================================ 6 · architecture -->
+<section class="slide" data-time="1:00" data-title="Architecture">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span class="sp"></span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="kicker">4 · Technical architecture</div>
+  <h2>Thin, layered and swappable — every mock has a production twin</h2>
+  <div class="body">
+    <svg viewBox="0 0 1440 600" width="100%" height="600" role="img" aria-label="Layered architecture diagram">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7f8fb8"/></marker></defs>
+      <style>
+        .bd { fill: rgba(120,160,255,.04); stroke: rgba(120,160,255,.14); }
+        .bl { fill: #66729a; font: 700 12px 'JetBrains Mono', monospace; letter-spacing: 2px; }
+        .bx { fill: #0c1430; stroke: #00e5ff; stroke-width: 1.3; } .bv { fill: #1a1038; stroke: #a855f7; stroke-width: 1.3; }
+        .bg { fill: #0d1c1c; stroke: #39ff88; stroke-width: 1.3; } .ba { fill: #1f1710; stroke: #ffb020; stroke-width: 1.3; }
+        .h { fill: #e8eeff; font: 700 17px 'Space Grotesk', sans-serif; } .s { fill: #aab6d8; font: 14px 'Space Grotesk', sans-serif; }
+        .ar { stroke: #7f8fb8; stroke-width: 1.6; fill: none; marker-end: url(#ah); }
+      </style>
+      <rect class="bd" x="0" y="0" width="1440" height="96" rx="12"/><text class="bl" x="16" y="24">EXPERIENCE</text>
+      <rect class="bx" x="170" y="12" width="1255" height="72" rx="10"/>
+      <text class="h" x="190" y="42">React + TypeScript workbench · role-based screens</text>
+      <text class="s" x="190" y="66">Queue + AI mission brief · Task cockpit · Ask MOTO copilot · Renewal radar · Underwriting · Audit &amp; AI trace · Tokenomics · Demo check</text>
+
+      <rect class="bd" x="0" y="112" width="1440" height="86" rx="12"/><text class="bl" x="16" y="136">ACCESS &amp; API</text>
+      <rect class="bx" x="170" y="122" width="1255" height="66" rx="10"/>
+      <text class="h" x="190" y="150">FastAPI · REST /api · role + officer scope enforced on every call</text>
+      <text class="s" x="190" y="174">Identity header for the demo (SSO in production) · 403s audited · serves the UI and docs from one process</text>
+      <path class="ar" d="M797,84 V120"/>
+
+      <rect class="bd" x="0" y="214" width="1440" height="200" rx="12"/><text class="bl" x="16" y="238">DOMAIN SERVICES</text>
+      <rect class="bx" x="170" y="226" width="240" height="176" rx="10"/><text class="h" x="186" y="252">Rules engine</text>
+      <text class="s" x="186" y="278">Inclusive window</text><text class="s" x="186" y="300">Idempotent scheduler</text><text class="s" x="186" y="322">Explainable price, NCB, IDV</text><text class="s" x="186" y="344">Risk flags · priority</text><text class="s" x="186" y="366">UW trigger · discount rule</text>
+      <rect class="bv" x="425" y="226" width="270" height="176" rx="10"/><text class="h" x="441" y="252">AI layer</text>
+      <text class="s" x="441" y="278">Grounded facts, PII masked</text><text class="s" x="441" y="300">Strict JSON schemas</text><text class="s" x="441" y="322">Briefing · drafts · intent</text><text class="s" x="441" y="344">Copilot · vision inspection</text><text class="s" x="441" y="366">Grounding check · fallback</text>
+      <rect class="bg" x="710" y="226" width="240" height="176" rx="10"/><text class="h" x="726" y="252">Workflow &amp; governance</text>
+      <text class="s" x="726" y="278">Task / intent states</text><text class="s" x="726" y="300">Approve-before-contact</text><text class="s" x="726" y="322">Underwriter approve/refer</text><text class="s" x="726" y="344">Append-only audit</text><text class="s" x="726" y="366">Runtime config</text>
+      <rect class="ba" x="965" y="226" width="225" height="176" rx="10"/><text class="h" x="981" y="252">Vehicle services</text>
+      <text class="s" x="981" y="278">Model photo cache</text><text class="s" x="981" y="300">Customer photo store</text><text class="s" x="981" y="322">Registry &amp; PUC lookup</text><text class="s" x="981" y="344">Inspection discount</text>
+      <rect class="bv" x="1205" y="226" width="220" height="176" rx="10"/><text class="h" x="1221" y="252">Tokenomics</text>
+      <text class="s" x="1221" y="278">Per-call token meter</text><text class="s" x="1221" y="300">User attribution</text><text class="s" x="1221" y="322">Price table · budget</text><text class="s" x="1221" y="344">Reset-proof ledger</text>
+      <path class="ar" d="M290,188 V224"/><path class="ar" d="M560,188 V224"/><path class="ar" d="M830,188 V224"/><path class="ar" d="M1077,188 V224"/><path class="ar" d="M1315,188 V224"/>
+
+      <rect class="bd" x="0" y="430" width="1440" height="166" rx="12"/><text class="bl" x="16" y="454">DATA &amp; INTEGRATIONS</text>
+      <rect class="bg" x="170" y="444" width="240" height="140" rx="10"/><text class="h" x="186" y="470">SQLite (demo)</text><text class="s" x="186" y="496">policies · claims · tasks</text><text class="s" x="186" y="518">drafts · AI outputs · audit</text><text class="s" x="186" y="540">photos · usage ledger</text>
+      <rect class="bv" x="425" y="444" width="270" height="140" rx="10"/><text class="h" x="441" y="470">LLM gateway (switchable)</text><text class="s" x="441" y="496">TCS GenAI Lab · gpt-4.1-mini</text><text class="s" x="441" y="518">or Anthropic Claude</text><text class="s" x="441" y="540">or offline templates</text>
+      <rect class="ba" x="710" y="444" width="240" height="140" rx="10"/><text class="h" x="726" y="470">Policy admin (mock)</text><text class="s" x="726" y="496">renewal initiation</text><text class="s" x="726" y="518">channels logged</text>
+      <rect class="ba" x="965" y="444" width="225" height="140" rx="10"/><text class="h" x="981" y="470">VAHAN (sandbox)</text><text class="s" x="981" y="496">RC · hypothecation</text><text class="s" x="981" y="518">PUC validity</text>
+      <rect class="ba" x="1205" y="444" width="220" height="140" rx="10"/><text class="h" x="1221" y="470">Wikimedia Commons</text><text class="s" x="1221" y="496">model photos, cached</text><text class="s" x="1221" y="518">with licence credit</text>
+      <path class="ar" d="M290,402 V442"/><path class="ar" d="M560,402 V442"/><path class="ar" d="M830,402 V442"/><path class="ar" d="M1077,402 V442"/><path class="ar" d="M1315,402 V442"/>
+    </svg>
+  </div>
+  <aside class="notes">One process, one port, one file database for a laptop demo — but each box is a module behind an interface, so production swaps SQLite, the mocks and the identity header without touching the rules or AI layer.</aside>
+</section>
+
+<!-- ============================================================ 7 · highlights -->
+<section class="slide" data-time="0:45" data-title="Highlights">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span class="sp"></span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="kicker">4 · Technical highlights</div>
+  <h2>Responsible AI is built into the workflow, not bolted on</h2>
+  <div class="body grid2" style="grid-template-columns: 1fr 1fr">
+    <div class="grid2" style="gap:16px; align-content:start">
+      <div class="card"><h3><span class="ico">✓</span>Grounding check</h3><p>Every figure in a draft is matched to the policy record; unknown numbers or invented terms block approval.</p></div>
+      <div class="card c-v"><h3><span class="ico">{ }</span>Structured output</h3><p>Each AI call returns a strict JSON schema — no free-text parsing.</p></div>
+      <div class="card c-l"><h3><span class="ico">🔒</span>Privacy by design</h3><p>Phone and email never enter a prompt; officers see only their own book.</p></div>
+      <div class="card c-a"><h3><span class="ico">↺</span>Never blocked</h3><p>If the LLM is down, a template engine built from the same facts keeps the workflow running — labelled as fallback.</p></div>
+      <div class="card"><h3><span class="ico">🧾</span>Full trace</h3><p>Prompt, output, model, latency, AI draft vs officer's final text — reviewable by compliance.</p></div>
+      <div class="card c-v"><h3><span class="ico">👁</span>Vision, rule-priced</h3><p>AI reports what the photo shows; a fixed rule sets the discount; the officer accepts.</p></div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:14px">
+      <img class="shot" src="{{IMG_COCKPIT}}" alt="Task cockpit with AI briefing, draft studio and underwriter gate" />
+      <div class="tiny">Task cockpit: briefing with source-field tags, grounded draft, underwriter gate, registry &amp; PUC.</div>
+    </div>
+  </div>
+  <aside class="notes">If time is short, name three: grounding check, privacy, and the fallback that means the demo — and production — never depend on the model being up.</aside>
+</section>
+
+<!-- ============================================================ 8 · scalability -->
+<section class="slide" data-time="1:00" data-title="Scale to production">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span class="sp"></span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="kicker">5 · Scalability to production</div>
+  <h2>Same rules, same AI layer — production-grade plumbing around it</h2>
+  <div class="body grid2" style="grid-template-columns: 1.35fr .65fr">
+    <div class="card" style="padding: 8px 14px">
+      <table>
+        <tr><th style="width:21%">Layer</th><th style="width:33%">Demo today</th><th>Production path</th></tr>
+        <tr><td>Identity</td><td>Persona picker (X-User)</td><td>Enterprise SSO (OIDC), roles from directory, row-level scope</td></tr>
+        <tr><td>Compute</td><td>One FastAPI process</td><td>Stateless containers behind an API gateway, autoscaled</td></tr>
+        <tr><td>Data</td><td>SQLite file</td><td>PostgreSQL partitioned by renewal month · photos in object storage</td></tr>
+        <tr><td>Scheduler</td><td>Button / in-process loop</td><td>Orchestrated daily job — same unique key keeps it idempotent</td></tr>
+        <tr><td>LLM</td><td>Direct gateway calls</td><td>GenAI Lab with team quotas · async queue · model routing · retries</td></tr>
+        <tr><td>Integrations</td><td>Mock policy admin, VAHAN sandbox</td><td>Policy admin API · VAHAN via authorised integration with consent · WhatsApp/email/SMS gateways · payment link</td></tr>
+        <tr><td>Operations</td><td>Audit table, Tokenomics page</td><td>SIEM + tracing · AI quality evals · cost alerts per team</td></tr>
+      </table>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:16px">
+      <div class="card c-l"><div class="tiny">Illustrative book</div><div class="big">1,000,000</div><div class="muted">motor policies</div></div>
+      <div class="card"><div class="tiny">Renewals each month (÷12)</div><div class="big">≈ 83,000</div><div class="muted">≈ 4,000 per working day</div></div>
+      <div class="card c-v"><div class="small">Rules and scheduling are linear and cheap; the only metered cost is AI — next slide.</div></div>
+    </div>
+  </div>
+  <aside class="notes">Stress that nothing in the rules or AI layer changes; only infrastructure is swapped. The 1 million book is illustrative, to size the token cost.</aside>
+</section>
+
+<!-- ============================================================ 9 · tokenomics -->
+<section class="slide" data-time="1:15" data-title="Tokenomics">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span class="sp"></span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="kicker">5 · Tokenomics — measured, attributed, governed</div>
+  <h2>About 7,400 tokens — under half a rupee — per renewal journey</h2>
+  <div class="body grid2" style="grid-template-columns: 1fr 1fr; gap: 26px">
+    <div>
+      <div class="card" style="padding: 8px 14px">
+        <table>
+          <tr><th>AI step (per renewal)</th><th class="num">× </th><th class="num">Tokens in</th><th class="num">Tokens out</th></tr>
+          <tr><td>Coverage briefing</td><td class="num">1</td><td class="num">736</td><td class="num">521</td></tr>
+          <tr><td>Outreach drafts</td><td class="num">2</td><td class="num">1,320</td><td class="num">424</td></tr>
+          <tr><td>Notes → intent</td><td class="num">1</td><td class="num">271</td><td class="num">53</td></tr>
+          <tr><td>Photo inspection (vision)</td><td class="num">1</td><td class="num">754</td><td class="num">114</td></tr>
+          <tr><td>Copilot questions</td><td class="num">2</td><td class="num">2,676</td><td class="num">512</td></tr>
+          <tr><td><b>One renewal journey</b></td><td class="num"></td><td class="num"><b>5,757</b></td><td class="num"><b>1,624</b></td></tr>
+        </table>
+      </div>
+      <div class="tiny" style="margin-top:8px">Measured from the app's token ledger on 18 Dec 2026 (16 live calls, gpt-4.1-mini via TCS GenAI Lab; averages per call).</div>
+      <div class="card c-v" style="margin-top:16px">
+        <h3><span class="ico">⚙</span>Cost levers built in</h3>
+        <ul class="small"><li>Template fallback = zero-token path for routine steps</li><li>Briefing regenerated only when the policy changes</li><li>Route by task: mini model for drafts &amp; parsing, larger only where it pays</li><li>Per-user attribution, monthly budget and price table in the Tokenomics view</li></ul>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="tiny" style="margin-bottom:6px">Cost per journey → per month at ≈83,000 renewals</div>
+        <div class="bar"><span>gpt-4.1-mini</span><div class="tr"><div class="fl" style="width:8.8%"></div></div><span class="v">₹0.43 → ₹36k</span></div>
+        <div class="bar"><span>gpt-4.1</span><div class="tr"><div class="fl" style="width:44.2%"></div></div><span class="v">₹2.16 → ₹1.8L</span></div>
+        <div class="bar"><span>Claude Opus 5.5</span><div class="tr"><div class="fl" style="width:100%"></div></div><span class="v">₹4.89 → ₹4.1L</span></div>
+        <div class="tiny" style="margin-top:8px">Public list prices (USD per 1M tokens: 0.40/1.60 · 2/8 · 4/20) at ₹88/$. GenAI Lab chargeback may differ — edit the price table.</div>
+      </div>
+      <img class="shot" style="margin-top:16px" src="{{IMG_TOKEN}}" alt="Tokenomics view: spend by user and feature" />
+    </div>
+  </div>
+  <aside class="notes">Headline: under 50 paise of AI per renewal on the default model, against a premium in the tens of thousands of rupees. Every call is metered with the exact token count from the provider and attributed to the user who triggered it, and the ledger survives demo resets.</aside>
+</section>
+
+<!-- ============================================================ 10 · close -->
+<section class="slide" data-time="0:20" data-title="Close">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span>Insurance Company</span><span class="sp"></span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="body" style="display:flex; flex-direction:column; justify-content:center">
+    <div class="kicker">In one line</div>
+    <h1 style="font-size:52px; max-width:1300px">Every renewal found on time, every call AI-prepared, every decision human — <span class="grad">and every token accounted for.</span></h1>
+    <div class="grid3" style="margin-top:34px; max-width:1300px">
+      <div class="card"><div class="big grad" style="font-size:44px">10/10</div><div class="muted">acceptance checks pass in one click</div></div>
+      <div class="card c-v"><div class="big" style="font-size:44px">6</div><div class="muted">AI capabilities, each behind a human or rule gate</div></div>
+      <div class="card c-l"><div class="big" style="font-size:44px">&lt; ₹0.50</div><div class="muted">AI cost per renewal journey (measured)</div></div>
+    </div>
+    <p class="lead" style="margin-top:30px">Thank you · Questions?</p>
+  </div>
+  <aside class="notes">Close on the one-liner and the three numbers, then invite questions. If asked "what next": live call assist, customer self-inspection link, and real VAHAN / policy-admin integration.</aside>
+</section>
+
+<!-- ============================================================ backup -->
+<section class="slide" data-time="—" data-title="Backup · screens">
+  <div class="top"><span class="kovai">ko<b>VAI</b></span><span class="sp"></span><span class="tag a">Backup · if the live demo fails</span><span class="tcs"><img src="{{IMG_TCS}}" alt="TCS" /></span></div>
+  <div class="kicker">Backup · the demo in screenshots</div>
+  <div class="body grid2" style="grid-template-columns: 1.2fr .8fr; gap: 22px">
+    <img class="shot" style="max-height:700px; object-fit:cover; object-position:top" src="{{IMG_COCKPIT}}" alt="Task cockpit" />
+    <div style="display:flex; flex-direction:column; gap:14px; min-height:0">
+      <img class="shot" style="height:330px; object-fit:cover; object-position:top" src="{{IMG_PRICE}}" alt="Explainable renewal price" />
+      <img class="shot" style="height:200px; object-fit:cover; object-position:bottom" src="{{IMG_INSPECT}}" alt="Photo inspection result" />
+      <div class="tiny">Explainable price band with underwriter flag · AI photo inspection: matches the insured model, condition 4/5 → 3% own-damage discount awaiting officer review.</div>
+    </div>
+  </div>
+  <aside class="notes">Only if the network or the model fails during the live demo: narrate the flow over these screens. The app itself keeps working in fallback mode, so prefer the live app if it is up.</aside>
+</section>
+
+</div></div>
+
+<div id="hud"><div></div></div>
+<div id="notes" aria-live="polite"><div class="t"></div><div class="x"></div></div>
+<div id="meta"><span id="clock"></span><span id="count"></span>
+  <button type="button" id="bNotes" title="Presenter notes (N)">Notes</button>
+  <button type="button" id="bFull" title="Full screen (F)">Full screen</button>
+  <button type="button" id="bPrev" aria-label="Previous slide">‹</button><button type="button" id="bNext" aria-label="Next slide">›</button>
+</div>
+
+<script>
+{
+  const slides = [...document.querySelectorAll(".slide")];
+  const stage = document.getElementById("stage");
+  const notes = document.getElementById("notes");
+  let i = 0, t0 = null;
+  const fit = () => { const s = Math.min(innerWidth / 1600, innerHeight / 900); stage.style.transform = `scale(${s})`; };
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle("on", k === i));
+    document.querySelector("#hud div").style.width = ((i + 1) / slides.length * 100) + "%";
+    const s = slides[i];
+    document.getElementById("count").textContent = `${i + 1} / ${slides.length} · ${s.dataset.title} · ${s.dataset.time}`;
+    notes.querySelector(".t").textContent = `PRESENTER NOTES · ${s.dataset.title.toUpperCase()} · target ${s.dataset.time}`;
+    notes.querySelector(".x").textContent = s.querySelector("aside.notes")?.textContent || "";
+    if (location.hash !== "#s" + (i + 1)) history.replaceState(null, "", "#s" + (i + 1));
+  };
+  const tick = () => { if (t0) { const sec = Math.floor((Date.now() - t0) / 1000); document.getElementById("clock").textContent = `⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; } };
+  const go = (d) => { if (!t0) t0 = Date.now(); show(i + d); };
+  addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); go(1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(-1); }
+    else if (e.key === "Home") show(0); else if (e.key === "End") show(slides.length - 1);
+    else if (e.key.toLowerCase() === "n") notes.classList.toggle("on");
+    else if (e.key.toLowerCase() === "f") toggleFull();
+  });
+  const toggleFull = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (_) {} };
+  document.getElementById("bNext").onclick = () => go(1);
+  document.getElementById("bPrev").onclick = () => go(-1);
+  document.getElementById("bNotes").onclick = () => notes.classList.toggle("on");
+  document.getElementById("bFull").onclick = toggleFull;
+  addEventListener("resize", fit);
+  setInterval(tick, 1000);
+  fit();
+  const m = /^#s(\d+)$/.exec(location.hash); show(m ? Number(m[1]) - 1 : 0);
+}
+</script>
+</body>
+</html>
