@@ -11,14 +11,14 @@ function Silhouette({ label }: { label: string }) {
   return (
     <svg viewBox="0 0 320 150" className="veh-svg" role="img" aria-label={label}>
       <defs>
-        <linearGradient id="vg" x1="0" x2="1"><stop offset="0" stopColor="#00e5ff" /><stop offset="1" stopColor="#a855f7" /></linearGradient>
+        <linearGradient id="vg" x1="0" x2="1"><stop offset="0" stopColor="#1f5aa6" /><stop offset="1" stopColor="#0f766e" /></linearGradient>
       </defs>
       <path d="M30 105 L42 78 Q50 62 72 60 L118 58 Q140 36 172 34 L214 34 Q240 36 258 58 L282 64 Q298 68 300 86 L300 105 Z"
-        fill="rgba(0,229,255,.06)" stroke="url(#vg)" strokeWidth="2.2" />
-      <path d="M124 58 Q144 42 172 41 L208 41 Q228 43 244 58 Z" fill="rgba(168,85,247,.12)" stroke="url(#vg)" strokeWidth="1.4" />
-      <circle cx="88" cy="106" r="19" fill="#05070f" stroke="url(#vg)" strokeWidth="2.2" />
-      <circle cx="246" cy="106" r="19" fill="#05070f" stroke="url(#vg)" strokeWidth="2.2" />
-      <text x="160" y="140" textAnchor="middle" fill="#7f8fb8" fontSize="11">reference photo unavailable</text>
+        fill="rgba(31,90,166,.06)" stroke="url(#vg)" strokeWidth="2.2" />
+      <path d="M124 58 Q144 42 172 41 L208 41 Q228 43 244 58 Z" fill="rgba(15,118,110,.10)" stroke="url(#vg)" strokeWidth="1.4" />
+      <circle cx="88" cy="106" r="19" fill="#ffffff" stroke="url(#vg)" strokeWidth="2.2" />
+      <circle cx="246" cy="106" r="19" fill="#ffffff" stroke="url(#vg)" strokeWidth="2.2" />
+      <text x="160" y="140" textAnchor="middle" fill="#8590a0" fontSize="11">reference photo unavailable</text>
     </svg>
   );
 }

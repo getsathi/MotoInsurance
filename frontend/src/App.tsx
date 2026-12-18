@@ -120,7 +120,7 @@ export default function App() {
       <div className="shell">
         <aside className="side">
           <div className="brand">
-            <div className="brand-logo"><div><Orbit size={18} color="#00e5ff" /></div></div>
+            <div className="brand-logo"><div><Orbit size={18} color="#ffffff" /></div></div>
             <div><h1><Kovai size={19} /></h1><small>Insurance Company</small><small className="brand-sub">MOTO Workbench</small></div>
           </div>
           <div className="nav-label">Navigation</div>

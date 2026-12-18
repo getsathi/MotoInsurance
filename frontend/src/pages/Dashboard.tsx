@@ -27,14 +27,14 @@ export default function Dashboard({ go }: { user: User; go: (to: string) => void
               <div style={{ display: "flex", gap: 3 }}>
                 <div style={{ flex: o.open || 0.0001 }}><Bar value={o.open ? 100 : 0} tone="cyan" /></div>
                 <div style={{ flex: o.completed || 0.0001 }}><Bar value={o.completed ? 100 : 0} tone="lime" /></div>
-                <div style={{ flex: o.closed || 0.0001 }}><Bar value={o.closed ? 100 : 0} tone="violet" /></div>
+                <div style={{ flex: o.closed || 0.0001 }}><Bar value={o.closed ? 100 : 0} tone="slate" /></div>
                 <div style={{ flex: maxOff - (o.open + o.completed + o.closed) + 0.0001 }} />
               </div>
               <span className="mono tiny">{o.open}/{o.completed}/{o.closed}</span>
             </div>
           ))}
           <div className="row tiny muted" style={{ gap: 14, marginTop: 8 }}>
-            <span><span style={{ color: "var(--cyan)" }}>■</span> open</span><span><span style={{ color: "var(--lime)" }}>■</span> renewing</span><span><span style={{ color: "var(--violet)" }}>■</span> closed</span>
+            <span><span style={{ color: "var(--cyan)" }}>■</span> open</span><span><span style={{ color: "var(--lime)" }}>■</span> renewing</span><span><span style={{ color: "#9aa5b4" }}>■</span> closed</span>
           </div>
           {d.overdue_followups.length > 0 && (
             <div className="callout callout-pink small" style={{ marginTop: 12 }}>
