@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MOTO · Demo Flow & Architecture Guide</title>
+<style>
+  :root {
+    --bg: #05070f; --panel: rgba(16, 24, 48, .62); --line: rgba(120, 160, 255, .16); --line2: rgba(0, 229, 255, .4);
+    --text: #e6ecff; --muted: #94a0c2; --dim: #5d6888;
+    --cyan: #00e5ff; --violet: #a855f7; --pink: #ff3d81; --lime: #39ff88; --amber: #ffb020; --blue: #4d7cff;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+    --body: "Segoe UI", "Space Grotesk", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--body); }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1;
+    background: radial-gradient(40% 35% at 12% 6%, rgba(0,229,255,.14), transparent 70%),
+                radial-gradient(35% 40% at 90% 12%, rgba(168,85,247,.16), transparent 70%),
+                radial-gradient(45% 35% at 60% 100%, rgba(255,61,129,.08), transparent 70%); }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: var(--mono); font-size: .88em; }
+  code { background: rgba(0,229,255,.08); border: 1px solid rgba(0,229,255,.2); border-radius: 5px; padding: 1px 5px; color: #bff6ff; }
+
+  .layout { display: grid; grid-template-columns: 250px 1fr; max-width: 1440px; margin: 0 auto; }
+  nav.toc { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 28px 18px; border-right: 1px solid var(--line); }
+  nav.toc .brand { font: 700 20px/1 var(--body); letter-spacing: 6px; background: linear-gradient(90deg, var(--cyan), var(--violet), var(--pink));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  nav.toc .sub { color: var(--muted); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin: 6px 0 22px; }
+  nav.toc a { display: block; color: var(--muted); padding: 6px 10px; border-radius: 8px; font-size: 13.5px; }
+  nav.toc a:hover { color: var(--text); background: rgba(0,229,255,.07); text-decoration: none; }
+  nav.toc .grp { color: var(--dim); font-size: 10.5px; letter-spacing: 2px; text-transform: uppercase; margin: 16px 10px 4px; }
+  main { padding: 36px 44px 80px; min-width: 0; }
+
+  header.hero { padding: 26px 30px; border-radius: 18px; border: 1px solid var(--line2);
+    background: linear-gradient(120deg, rgba(0,229,255,.10), rgba(109,77,255,.12) 50%, rgba(255,61,129,.07)); box-shadow: 0 0 40px rgba(0,229,255,.1); }
+  header.hero .kicker { color: var(--cyan); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
+  header.hero h1 { margin: 6px 0 8px; font-size: 32px; letter-spacing: .5px; }
+  header.hero p { margin: 0; color: #cdd6f4; max-width: 980px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .pill { font-size: 12px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line2); color: #bff6ff; background: rgba(0,229,255,.06); }
+  .pill.v { border-color: rgba(168,85,247,.5); color: #dcc6ff; background: rgba(168,85,247,.08); }
+  .pill.l { border-color: rgba(57,255,136,.45); color: #c9ffe0; background: rgba(57,255,136,.06); }
+
+  section { margin-top: 46px; scroll-margin-top: 20px; }
+  h2 { font-size: 22px; margin: 0 0 6px; display: flex; align-items: center; gap: 12px; }
+  h2 .n { font: 600 12px var(--mono); color: var(--bg); background: linear-gradient(135deg, var(--cyan), var(--violet)); border-radius: 7px; padding: 3px 8px; }
+  h3 { font-size: 16px; margin: 24px 0 8px; color: #d9e4ff; }
+  .lead { color: var(--muted); margin: 0 0 18px; max-width: 1000px; }
+  .panel { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 18px 20px; backdrop-filter: blur(10px); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 1100px) { .grid2, .grid3 { grid-template-columns: 1fr; } .layout { grid-template-columns: 1fr; } nav.toc { display: none; } }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-weight: 600; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--dim); padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid rgba(120,160,255,.08); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+  .t-cyan { color: var(--cyan); border-color: rgba(0,229,255,.45); } .t-violet { color: #c99bff; border-color: rgba(168,85,247,.5); }
+  .t-lime { color: var(--lime); border-color: rgba(57,255,136,.45); } .t-amber { color: var(--amber); border-color: rgba(255,176,32,.5); }
+  .t-pink { color: #ff8ab3; border-color: rgba(255,61,129,.5); } .t-slate { color: #aab6d8; border-color: rgba(170,182,216,.3); }
+
+  ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 16px 18px 16px 64px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 16px; top: 16px; width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center; font: 700 14px var(--mono); color: var(--cyan); border: 1px solid var(--line2); box-shadow: 0 0 14px rgba(0,229,255,.25); }
+  .step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 6px; }
+  .step-head b { font-size: 15.5px; }
+  .who { font-size: 11.5px; color: var(--muted); }
+  .time { margin-left: auto; font: 12px var(--mono); color: var(--dim); }
+  .say { margin-top: 8px; padding: 9px 12px; border-left: 3px solid var(--violet); background: rgba(168,85,247,.07); border-radius: 0 9px 9px 0; color: #e2d6ff; font-size: 14px; }
+  .say::before { content: "Say: "; font-weight: 700; color: #c99bff; }
+  .expect { margin-top: 8px; font-size: 13.5px; color: #c9ffe0; }
+  .expect::before { content: "✓ Expect: "; font-weight: 700; color: var(--lime); }
+  ul.tight { margin: 4px 0 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+  .callout { border-radius: 12px; padding: 12px 16px; border: 1px solid; font-size: 14px; }
+  .c-amber { border-color: rgba(255,176,32,.45); background: rgba(255,176,32,.07); color: #ffe3a8; }
+  .c-cyan { border-color: rgba(0,229,255,.35); background: rgba(0,229,255,.06); }
+  .c-pink { border-color: rgba(255,61,129,.4); background: rgba(255,61,129,.06); color: #ffd0e0; }
+  pre { margin: 0; white-space: pre; overflow-x: auto; font: 12.5px/1.6 var(--mono); color: #c3d0f2; background: rgba(4,8,20,.7); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .svgwrap { border: 1px solid var(--line); border-radius: 14px; background: rgba(6,10,24,.75); padding: 12px; overflow-x: auto; }
+  svg text { font-family: "Segoe UI", system-ui, sans-serif; }
+  .kpi { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+  .kpi div { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: rgba(10,16,34,.6); }
+  .kpi b { display: block; font-size: 22px; color: var(--cyan); }
+  .kpi span { color: var(--muted); font-size: 12px; }
+  footer { margin-top: 60px; color: var(--dim); font-size: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
+  @media print { nav.toc { display: none; } .layout { grid-template-columns: 1fr; } body { background: #05070f; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <div class="brand">MOTO</div>
+  <div class="sub">Team guide</div>
+  <div class="grp">Overview</div>
+  <a href="#overview">What we built</a>
+  <a href="#setup">Run it locally</a>
+  <div class="grp">Demo</div>
+  <a href="#personas">Personas &amp; access</a>
+  <a href="#script">Live demo script</a>
+  <a href="#democheck">Automated demo check</a>
+  <a href="#fallback">If something goes wrong</a>
+  <div class="grp">Architecture</div>
+  <a href="#workflow">Business workflow</a>
+  <a href="#architecture">System architecture</a>
+  <a href="#ai">AI touchpoints &amp; guardrails</a>
+  <a href="#rules">Rules engine</a>
+  <a href="#data">Data model &amp; seed data</a>
+  <a href="#api">API reference</a>
+  <a href="#config">Configuration</a>
+  <div class="grp">Wrap-up</div>
+  <a href="#trace">Requirement traceability</a>
+  <a href="#limits">Known limitations</a>
+  <a href="#next">Next iterations</a>
+</nav>
+
+<main>
+<header class="hero" id="overview">
+  <div class="kicker">AI Friday Season 3 · AI-Assisted Insurance Policy Renewal &amp; Customer Engagement</div>
+  <h1>MOTO: Motor Insurance Renewal Workbench</h1>
+  <p>An AI-first workbench for policy servicing officers. A scheduled check creates <b>one outreach task per policy per renewal cycle</b> inside a configurable
+  pre-expiry window. The officer then gets a plain-language AI coverage briefing, explainable pricing, and an AI-drafted call script, email or WhatsApp message.
+  The officer reviews and approves the draft before any outreach, records the customer's intent, and the system either <b>initiates renewal</b>,
+  <b>schedules a dated follow-up</b> or <b>records the decline</b>. Every AI prompt, output and human edit is audited.</p>
+  <div class="pills">
+    <span class="pill">Business date fixed at 18 Dec 2026</span><span class="pill">Window 30–60 days, inclusive, configurable</span>
+    <span class="pill">INR</span><span class="pill v">LLM: TCS GenAI Lab (default) or Claude</span>
+    <span class="pill l">Grounded template fallback when the LLM is offline</span>
+  </div>
+  <div class="kpi">
+    <div><b>112</b><span>policies (12 design-pack + 100 generated)</span></div>
+    <div><b>6</b><span>officers + lead, underwriter, compliance, admin</span></div>
+    <div><b>5</b><span>AI features: briefing, drafts, notes→intent, copilot, mission brief</span></div>
+    <div><b>10/10</b><span>automated demo-check steps</span></div>
+  </div>
+</header>
+
+<!-- ============================================================ setup -->
+<section id="setup">
+  <h2><span class="n">01</span>Run it locally</h2>
+  <p class="lead">Everything runs on one laptop: one Python process serves both the API and the built UI.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3 style="margin-top:0">Start</h3>
+<pre>cd moto-insurance-portal
+start.bat            :: builds UI, serves http://localhost:8010
+start.bat dev        :: hot reload: API :8010 + Vite UI :5174</pre>
+      <ul class="tight">
+        <li>First run creates <code>backend/venv</code>, installs packages and copies <code>.env.example</code> to <code>.env</code>.</li>
+        <li>Prerequisites: Python 3.12 and Node 20 or newer.</li>
+        <li>API docs (Swagger): <a href="http://localhost:8010/docs">localhost:8010/docs</a>. This guide: <a href="http://localhost:8010/guide.html">localhost:8010/guide.html</a>.</li>
+        <li>Deep link straight to a persona: <code>http://localhost:8010/?as=OFF-01#/queue</code></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">Pre-demo checklist (2 minutes)</h3>
+      <ol class="tight">
+        <li>Log in as <b>Config Admin</b>, open <b>Configuration → AI provider</b> and click <b>Test connection</b>. The top bar should show a green <span class="tag t-lime">live</span> badge.</li>
+        <li>Click <b>Reset · full portfolio</b> to start from clean data, before the scheduler has run.</li>
+        <li>Check that the business date is 18 Dec 2026 and the window is 30–60.</li>
+        <li>Open two browser windows: one for the presenter, one for the "Priya cannot see POL-1003" moment.</li>
+        <li>Optional: run <b>Demo Check</b> once as a smoke test, then reset again.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ personas -->
+<section id="personas">
+  <h2><span class="n">02</span>Personas &amp; access</h2>
+  <p class="lead">Pick an identity on the login screen; there is no password in the demo. The API enforces scope on the server for every request, using the <code>X-User</code> header.</p>
+  <div class="panel">
+  <table>
+    <tr><th>Persona</th><th>ID</th><th>Can see</th><th>Can do</th></tr>
+    <tr><td><b>Priya Raman</b>, <b>Karthik Subramanian</b>, <b>Meera Iyer</b>, Arjun Pillai, Sneha Kulkarni, Rohan Mehta<br><span class="who">Policy Servicing Officers</span></td><td class="mono">OFF-01…06</td>
+        <td>Only their <b>own assigned</b> policies and tasks. Anything else returns 403, and the denial is audited.</td>
+        <td>Generate, edit and approve drafts; log contact; record intent (Renew / Follow up / Decline); ask the copilot</td></tr>
+    <tr><td><b>Rohit Das</b><br><span class="who">Servicing Team Lead</span></td><td class="mono">LEAD-01</td><td>All tasks, Command Deck, audit</td><td>Reassign tasks; read-only on officer actions</td></tr>
+    <tr><td><b>Anita George</b><br><span class="who">Underwriter</span></td><td class="mono">UW-01</td><td>All tasks, pricing and risk</td><td><b>Approve or refer</b> renewals flagged outside the price band or as high-risk; sets the final premium</td></tr>
+    <tr><td><b>Compliance Reviewer</b></td><td class="mono">COMP-01</td><td>Audit log, AI prompt and output trace, AI draft vs officer final</td><td>Read-only</td></tr>
+    <tr><td><b>Config Admin</b></td><td class="mono">ADMIN-01</td><td>Configuration, scheduler, radar</td><td>Window, business date, auto-scheduler, LLM provider and key, demo reset</td></tr>
+  </table>
+  </div>
+</section>
+
+<!-- ============================================================ script -->
+<section id="script">
+  <h2><span class="n">03</span>Live demo script (~10 minutes)</h2>
+  <p class="lead">Follows the problem statement's demo check, adding the AI and governance moments the judges should see. Timings are guides.</p>
+  <ol class="steps">
+    <li>
+      <div class="step-head"><b>Set the scene: personas and scope</b><span class="tag t-slate">Login screen</span><span class="time">0:00–0:45</span></div>
+      Show the identity cards: six officers with live counts (policies and open tasks), plus lead, underwriter, compliance and admin.
+      <div class="say">Officers manually tracking expiries send reminders late. MOTO makes the system find them, and AI does the call preparation.</div>
+    </li>
+    <li>
+      <div class="step-head"><b>Configuration: window, business date, LLM</b><span class="who">Config Admin</span><span class="time">0:45–1:30</span></div>
+      Show the <b>30–60 day inclusive</b> window and the <b>fixed business date</b> (repeatable tests). In the AI provider panel, show the provider, model and the green <span class="tag t-lime">live</span> connection.
+      <div class="say">The key stays on the server, only a masked hint reaches the browser, and if the LLM goes down every feature falls back to a grounded template engine.</div>
+    </li>
+    <li>
+      <div class="step-head"><b>Renewal Radar: the edge cases</b><span class="who">Config Admin or Rohit</span><span class="time">1:30–2:15</span></div>
+      Point at the eligible window band. POL-1001 sits at <b>29d</b> and POL-1004 at <b>61d</b>, just outside; POL-1002 (<b>30d</b>) and POL-1003 (<b>60d</b>) are inside.
+      Violet dots are renewals already being worked; they entered the window on earlier days.
+    </li>
+    <li>
+      <div class="step-head"><b>Run the scheduled check twice</b><span class="tag t-cyan">Scheduler</span><span class="time">2:15–3:00</span></div>
+      Click <b>Run check now</b>, then click it again.
+      <div class="expect">Run 1 creates exactly 2 tasks: POL-1002 → Priya, POL-1003 → Karthik. Every other policy shows OUTSIDE WINDOW. Run 2 creates 0 and shows 2 DUPLICATE · SKIPPED (unique key on policy_id + renewal_cycle).</div>
+    </li>
+    <li>
+      <div class="step-head"><b>Priya's queue and AI mission brief</b><span class="who">Priya (OFF-01)</span><span class="time">3:00–3:45</span></div>
+      The <b>AI Mission Brief</b> at the top orders her day with reasons and one-click "Open task" actions. Cards show a days-to-expiry ring, an explainable priority score, intent and follow-up chips.
+      <div class="say">Rules decide who gets a task. AI only helps order the queue and prepare the call.</div>
+    </li>
+    <li>
+      <div class="step-head"><b>Task cockpit: Divya Nair, POL-1002</b><span class="who">Priya</span><span class="time">3:45–5:30</span></div>
+      <ul class="tight">
+        <li><b>AI coverage briefing</b>: plain-language points, each tagged with the recorded fields it used (<code>idv_inr</code>, <code>ncb_percent</code>…).</li>
+        <li><b>Explainable renewal price</b>: band vs current, NCB 35% → 45%, IDV depreciation, third-party tariff, claims loading.</li>
+        <li><b>Risk flags</b> and <b>next best action</b> (at most 2 add-ons, never one already held).</li>
+        <li><b>Draft studio</b>: choose <b>WhatsApp</b> (her preferred channel) → <b>Generate with AI</b>. The <b>grounding check</b> confirms every figure matches the record. Edit a line, then <b>Approve</b>.</li>
+        <li>Show the lock: <i>"Approve a script/draft to unlock outreach"</i>. Contact can't be logged before approval.</li>
+        <li><b>Log attempt</b> (Reached) → type notes <i>"Happy with cover, wants to renew"</i> → <b>AI: notes → intent</b> suggests Renew → <b>Confirm Renew</b>.</li>
+      </ul>
+      <div class="expect">Toast shows a renewal reference (REN-1002-…). The task moves to Completed and the policy status becomes <b>Renewal In Progress</b>.</div>
+    </li>
+    <li>
+      <div class="step-head"><b>Ask MOTO copilot</b><span class="tag t-violet">Ctrl + K</span><span class="time">5:30–6:00</span></div>
+      Ask <i>"Who should I call first today, and why?"</i> or, inside a task, <i>"Handle the objection: it's too expensive"</i>. Answers are grounded in the user's scoped workspace and include action chips.
+    </li>
+    <li>
+      <div class="step-head"><b>Scope enforcement</b><span class="who">Priya</span><span class="time">6:00–6:20</span></div>
+      In Priya's window open <code>#/task/TSK-1003-2027-R1</code>.
+      <div class="expect">ACCESS RESTRICTED: 403, and an ACCESS_DENIED row in the audit log. Priya cannot see POL-1003.</div>
+    </li>
+    <li>
+      <div class="step-head"><b>Karthik: Rahul Menon, POL-1003, follow-up</b><span class="who">Karthik (OFF-02)</span><span class="time">6:20–7:40</span></div>
+      Price band is <b>+29.1%</b>: a claim this year resets NCB 20% → 0%, and there are 2 claims in 3 years. A <span class="tag t-amber">UW Pending</span> chip shows. Generate an <b>email</b> draft and approve it, then log the attempt.
+      Notes: <i>"Busy this week, asked to call back on 23 Dec"</i> → AI suggests <b>Follow up · 2026-12-23</b> → confirm.
+      <div class="expect">The task shows in Karthik's <b>Follow-ups</b> tab dated 23 Dec 2026, with the policy still Active. Renew is blocked until the underwriter approves.</div>
+    </li>
+    <li>
+      <div class="step-head"><b>Underwriter approval</b><span class="who">Anita (UW-01)</span><span class="time">7:40–8:20</span></div>
+      Open Rahul's task. The <b>Underwriter approval</b> panel explains why it was flagged. Pick the mid-band premium (₹21,690), add a note, then <b>Approve premium</b>.
+      The officer's outreach draft shows read-only, as "Approved by Karthik".
+    </li>
+    <li>
+      <div class="step-head"><b>Team Lead Command Deck</b><span class="who">Rohit (LEAD-01)</span><span class="time">8:20–9:00</span></div>
+      Queue by officer, overdue follow-ups, intents, conversion, and <b>AI governance</b>: drafts approved, accepted-unedited rate and human override rate.
+    </li>
+    <li>
+      <div class="step-head"><b>Compliance: audit and AI trace</b><span class="who">Compliance Reviewer</span><span class="time">9:00–9:40</span></div>
+      Expand a <b>DRAFT_APPROVED</b> row to compare the AI draft with the officer's final text. In the <b>AI prompt / output trace</b> tab, show that prompts contain only recorded fields and no phone or email.
+    </li>
+    <li>
+      <div class="step-head"><b>One-click Demo Check</b><span class="who">Config Admin</span><span class="time">9:40–10:00</span></div>
+      Run the automated acceptance script live (next section) for a closing all-green moment.
+    </li>
+  </ol>
+</section>
+
+<!-- ============================================================ demo check -->
+<section id="democheck">
+  <h2><span class="n">04</span>Automated demo check</h2>
+  <p class="lead"><b>Demo Check → Run full demo check</b> calls the real APIs as each persona in turn and shows a pass or fail for every step. It resets to the full portfolio first.</p>
+  <div class="panel">
+  <table>
+    <tr><th>#</th><th>Step</th><th>Assertion</th></tr>
+    <tr><td>1</td><td>Reset seeded data</td><td>Business date 18 Dec 2026, window 30–60; only POL-1002 and POL-1003 are in the window</td></tr>
+    <tr><td>2</td><td>Run 1</td><td>Creates exactly POL-1002 (30d) and POL-1003 (60d); 29d and 61d are excluded</td></tr>
+    <tr><td>3</td><td>Run 2</td><td>0 created, 2 duplicates skipped</td></tr>
+    <tr><td>4</td><td>Officer scope</td><td>POL-1002 is in Priya's queue only, POL-1003 in Karthik's only; no cross-visibility</td></tr>
+    <tr><td>5</td><td>Priya opens POL-1003</td><td>HTTP 403 for the policy and the task</td></tr>
+    <tr><td>6</td><td>Outreach before review</td><td>HTTP 409: an approved draft is required</td></tr>
+    <tr><td>7</td><td>Priya: briefing → draft → approve → contact → Renew</td><td>Renewal reference returned</td></tr>
+    <tr><td>8</td><td>Verify POL-1002</td><td>Policy status Renewal In Progress; task left the active queue</td></tr>
+    <tr><td>9</td><td>Karthik: draft → approve → contact → AI notes → Follow up</td><td>Follow-up saved for 2026-12-23</td></tr>
+    <tr><td>10</td><td>Verify POL-1003</td><td>In Karthik's follow-up queue, dated; Priya still cannot see it</td></tr>
+  </table>
+  </div>
+</section>
+
+<!-- ============================================================ fallback -->
+<section id="fallback">
+  <h2><span class="n">05</span>If something goes wrong</h2>
+  <div class="grid3">
+    <div class="callout c-amber"><b>LLM down or slow</b><br>The AI badge turns amber (<i>fallback</i>), and the briefing, drafts, intent parsing and copilot switch to the grounded template engine. Say: "This is the designed fallback; the workflow never depends on the model being up."</div>
+    <div class="callout c-cyan"><b>Data in an odd state</b><br>Go to Configuration → <b>Reset · full portfolio</b>, or run Demo Check, which resets first. The business date stays fixed, so results are identical every time.</div>
+    <div class="callout c-pink"><b>Key rejected (401)</b><br>The gateway is a LiteLLM proxy that expects an <code>sk-…</code> virtual key. Paste a fresh key in Configuration → AI provider → <b>Save &amp; test</b>; no restart needed.</div>
+  </div>
+</section>
+
+<!-- ============================================================ workflow -->
+<section id="workflow">
+  <h2><span class="n">06</span>Business workflow</h2>
+  <p class="lead">From the scheduled check to an audited outcome. <span style="color:var(--cyan)">Cyan</span> steps are rules, <span style="color:#c99bff">violet</span> are AI, <span style="color:var(--lime)">green</span> are human decisions, and dashed borders mark hard gates.</p>
+  <div class="svgwrap">
+  <svg viewBox="0 0 1100 520" width="100%" role="img" aria-label="Renewal workflow diagram">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7f8fb8"/></marker>
+      <linearGradient id="gRule" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#062a35"/><stop offset="1" stop-color="#0b1a33"/></linearGradient>
+      <linearGradient id="gAI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#25124a"/><stop offset="1" stop-color="#160e33"/></linearGradient>
+      <linearGradient id="gHum" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3324"/><stop offset="1" stop-color="#0b1f22"/></linearGradient>
+    </defs>
+    <style>
+      .r { fill: url(#gRule); stroke: #00e5ff; stroke-width: 1.3; }
+      .a { fill: url(#gAI); stroke: #a855f7; stroke-width: 1.3; }
+      .h { fill: url(#gHum); stroke: #39ff88; stroke-width: 1.3; }
+      .g { stroke-dasharray: 6 4; stroke-width: 2; }
+      .o { fill: #1a1020; stroke: #ff3d81; stroke-width: 1.3; }
+      .au { fill: #141a2c; stroke: #ffb020; stroke-width: 1.3; }
+      .t1 { fill: #e6ecff; font-size: 13px; font-weight: 600; }
+      .t2 { fill: #9aa6c8; font-size: 11px; }
+      .ln { stroke: #7f8fb8; stroke-width: 1.4; fill: none; marker-end: url(#ah); }
+      .lnd { stroke: #ffb020; stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; marker-end: url(#ah); }
+      .lbl { fill: #c9d3ef; font-size: 11px; }
+    </style>
+    <!-- row 1 -->
+    <rect class="r" x="20" y="30" width="155" height="70" rx="10"/><text class="t1" x="97" y="58" text-anchor="middle">Scheduled check</text><text class="t2" x="97" y="77" text-anchor="middle">daily or manual run</text>
+    <rect class="r" x="200" y="30" width="155" height="70" rx="10"/><text class="t1" x="277" y="56" text-anchor="middle">Eligibility rules</text><text class="t2" x="277" y="74" text-anchor="middle">30 ≤ days ≤ 60 from</text><text class="t2" x="277" y="88" text-anchor="middle">business date</text>
+    <rect class="r g" x="380" y="30" width="155" height="70" rx="10"/><text class="t1" x="457" y="56" text-anchor="middle">Create one task</text><text class="t2" x="457" y="74" text-anchor="middle">unique policy + cycle</text><text class="t2" x="457" y="88" text-anchor="middle">assigned officer</text>
+    <rect class="a" x="560" y="30" width="155" height="70" rx="10"/><text class="t1" x="637" y="56" text-anchor="middle">Work queue</text><text class="t2" x="637" y="74" text-anchor="middle">own policies only ·</text><text class="t2" x="637" y="88" text-anchor="middle">priority + AI brief</text>
+    <rect class="h" x="740" y="30" width="155" height="70" rx="10"/><text class="t1" x="817" y="58" text-anchor="middle">Officer opens task</text><text class="t2" x="817" y="77" text-anchor="middle">task cockpit</text>
+    <rect class="a" x="920" y="30" width="160" height="70" rx="10"/><text class="t1" x="1000" y="56" text-anchor="middle">AI briefing</text><text class="t2" x="1000" y="74" text-anchor="middle">coverage · claims · price</text><text class="t2" x="1000" y="88" text-anchor="middle">risk · next best action</text>
+    <path class="ln" d="M175,65 H198"/><path class="ln" d="M355,65 H378"/><path class="ln" d="M535,65 H558"/><path class="ln" d="M715,65 H738"/><path class="ln" d="M895,65 H918"/>
+    <text class="lbl" x="200" y="120">else → skip (outside window)</text>
+    <text class="lbl" x="380" y="120">exists → skip (duplicate)</text>
+    <!-- row 2 -->
+    <rect class="a" x="920" y="160" width="160" height="70" rx="10"/><text class="t1" x="1000" y="186" text-anchor="middle">AI draft</text><text class="t2" x="1000" y="204" text-anchor="middle">call · email · WhatsApp</text><text class="t2" x="1000" y="218" text-anchor="middle">recorded terms only</text>
+    <rect class="r" x="740" y="160" width="155" height="70" rx="10"/><text class="t1" x="817" y="186" text-anchor="middle">Grounding check</text><text class="t2" x="817" y="204" text-anchor="middle">every figure must</text><text class="t2" x="817" y="218" text-anchor="middle">match the record</text>
+    <rect class="h g" x="560" y="160" width="155" height="70" rx="10"/><text class="t1" x="637" y="186" text-anchor="middle">Officer edits</text><text class="t1" x="637" y="203" text-anchor="middle">&amp; approves</text><text class="t2" x="637" y="220" text-anchor="middle">gate: no outreach before</text>
+    <rect class="h" x="380" y="160" width="155" height="70" rx="10"/><text class="t1" x="457" y="186" text-anchor="middle">Contact customer</text><text class="t2" x="457" y="204" text-anchor="middle">log attempt · channel ·</text><text class="t2" x="457" y="218" text-anchor="middle">double-contact warning</text>
+    <rect class="a" x="200" y="160" width="155" height="70" rx="10"/><text class="t1" x="277" y="186" text-anchor="middle">AI: notes → intent</text><text class="t2" x="277" y="204" text-anchor="middle">intent · date · reason</text><text class="t2" x="277" y="218" text-anchor="middle">+ confidence</text>
+    <rect class="h g" x="20" y="160" width="155" height="70" rx="10"/><text class="t1" x="97" y="186" text-anchor="middle">Officer confirms</text><text class="t1" x="97" y="203" text-anchor="middle">intent</text><text class="t2" x="97" y="220" text-anchor="middle">nothing saved before</text>
+    <path class="ln" d="M1000,100 V158"/>
+    <path class="ln" d="M920,195 H897"/><path class="ln" d="M740,195 H717"/><path class="ln" d="M560,195 H537"/><path class="ln" d="M380,195 H357"/><path class="ln" d="M200,195 H177"/>
+    <!-- row 3 outcomes -->
+    <rect class="r g" x="20" y="300" width="200" height="66" rx="10"/><text class="t1" x="120" y="326" text-anchor="middle">Underwriter gate</text><text class="t2" x="120" y="345" text-anchor="middle">only if price outside band /</text><text class="t2" x="120" y="358" text-anchor="middle">2+ claims → approve or refer</text>
+    <rect class="h" x="20" y="410" width="200" height="66" rx="10"/><text class="t1" x="120" y="436" text-anchor="middle">RENEW → policy admin</text><text class="t2" x="120" y="455" text-anchor="middle">status: Renewal In Progress</text><text class="t2" x="120" y="468" text-anchor="middle">task Completed · REN ref</text>
+    <rect class="a" x="300" y="300" width="240" height="66" rx="10"/><text class="t1" x="420" y="326" text-anchor="middle">FOLLOW UP</text><text class="t2" x="420" y="345" text-anchor="middle">dated action in the work queue</text><text class="t2" x="420" y="358" text-anchor="middle">back on top of the queue when due</text>
+    <rect class="o" x="600" y="300" width="240" height="66" rx="10"/><text class="t1" x="720" y="326" text-anchor="middle">DECLINE</text><text class="t2" x="720" y="345" text-anchor="middle">reason captured · task Closed</text><text class="t2" x="720" y="358" text-anchor="middle">status: Lapsing</text>
+    <rect class="au" x="900" y="300" width="180" height="176" rx="10"/><text class="t1" x="990" y="330" text-anchor="middle">Audit log</text><text class="t1" x="990" y="348" text-anchor="middle">+ AI trace</text>
+    <text class="t2" x="990" y="376" text-anchor="middle">prompts &amp; outputs</text><text class="t2" x="990" y="392" text-anchor="middle">AI draft vs final</text><text class="t2" x="990" y="408" text-anchor="middle">intents · approvals</text><text class="t2" x="990" y="424" text-anchor="middle">access denials</text><text class="t2" x="990" y="440" text-anchor="middle">config changes</text>
+    <path class="ln" d="M97,230 V298"/><text class="lbl" x="104" y="270">Renew</text>
+    <path class="ln" d="M150,230 C 200,270 380,260 410,298"/><text class="lbl" x="290" y="262">Follow up</text>
+    <path class="ln" d="M160,224 C 300,290 650,250 700,298"/><text class="lbl" x="560" y="270">Decline</text>
+    <path class="ln" d="M120,366 V408"/>
+    <path class="lnd" d="M220,443 H898"/><path class="lnd" d="M840,333 H898"/>
+  </svg>
+  </div>
+</section>
+
+<!-- ============================================================ architecture -->
+<section id="architecture">
+  <h2><span class="n">07</span>System architecture</h2>
+  <p class="lead">A deliberately simple, demo-safe stack that maps one-to-one to the design pack's layers. The rules engine and AI layer are separate modules, so they can be swapped for real services such as a policy admin system, SSO or a managed database.</p>
+  <div class="svgwrap">
+  <svg viewBox="0 0 1100 640" width="100%" role="img" aria-label="System architecture diagram">
+    <defs>
+      <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7f8fb8"/></marker>
+    </defs>
+    <style>
+      .band { fill: rgba(120,160,255,.04); stroke: rgba(120,160,255,.14); }
+      .bl { fill: #5d6888; font-size: 11px; letter-spacing: 2px; font-weight: 700; }
+      .bx { fill: #0c1430; stroke: #00e5ff; stroke-width: 1.2; }
+      .bxa { fill: #1a1038; stroke: #a855f7; stroke-width: 1.2; }
+      .bxd { fill: #0e1a20; stroke: #39ff88; stroke-width: 1.2; }
+      .bxe { fill: #1d1420; stroke: #ffb020; stroke-width: 1.2; }
+      .chip { fill: rgba(0,229,255,.07); stroke: rgba(0,229,255,.35); }
+      .h1 { fill: #e6ecff; font-size: 14px; font-weight: 700; }
+      .h2 { fill: #c3cef0; font-size: 11.5px; }
+      .ct { fill: #bff6ff; font-size: 11px; }
+      .ar { stroke: #7f8fb8; stroke-width: 1.4; fill: none; marker-end: url(#ah2); }
+      .ar2 { stroke: #7f8fb8; stroke-width: 1.4; fill: none; marker-end: url(#ah2); marker-start: url(#ah2); }
+      .al { fill: #9aa6c8; font-size: 11px; }
+    </style>
+    <!-- bands -->
+    <rect class="band" x="10" y="10" width="1080" height="130" rx="12"/><text class="bl" x="24" y="32">EXPERIENCE</text>
+    <rect class="band" x="10" y="160" width="1080" height="100" rx="12"/><text class="bl" x="24" y="182">ACCESS &amp; API</text>
+    <rect class="band" x="10" y="280" width="1080" height="190" rx="12"/><text class="bl" x="24" y="302">DOMAIN SERVICES</text>
+    <rect class="band" x="10" y="490" width="1080" height="140" rx="12"/><text class="bl" x="24" y="512">DATA &amp; INTEGRATIONS</text>
+    <!-- experience -->
+    <rect class="bx" x="150" y="22" width="925" height="106" rx="10"/>
+    <text class="h1" x="166" y="44">Officer Workbench SPA: React 18 + TypeScript + Vite (custom futuristic design system)</text>
+    <g>
+      <rect class="chip" x="166" y="56" width="120" height="26" rx="13"/><text class="ct" x="226" y="73" text-anchor="middle">Persona login</text>
+      <rect class="chip" x="294" y="56" width="168" height="26" rx="13"/><text class="ct" x="378" y="73" text-anchor="middle">Work queue + AI brief</text>
+      <rect class="chip" x="470" y="56" width="120" height="26" rx="13"/><text class="ct" x="530" y="73" text-anchor="middle">Task cockpit</text>
+      <rect class="chip" x="598" y="56" width="130" height="26" rx="13"/><text class="ct" x="663" y="73" text-anchor="middle">Renewal radar</text>
+      <rect class="chip" x="736" y="56" width="140" height="26" rx="13"/><text class="ct" x="806" y="73" text-anchor="middle">Command deck</text>
+      <rect class="chip" x="884" y="56" width="176" height="26" rx="13"/><text class="ct" x="972" y="73" text-anchor="middle">Ask MOTO copilot</text>
+      <rect class="chip" x="166" y="90" width="150" height="26" rx="13"/><text class="ct" x="241" y="107" text-anchor="middle">Draft studio</text>
+      <rect class="chip" x="324" y="90" width="170" height="26" rx="13"/><text class="ct" x="409" y="107" text-anchor="middle">Underwriter approval</text>
+      <rect class="chip" x="502" y="90" width="150" height="26" rx="13"/><text class="ct" x="577" y="107" text-anchor="middle">Audit &amp; AI trace</text>
+      <rect class="chip" x="660" y="90" width="140" height="26" rx="13"/><text class="ct" x="730" y="107" text-anchor="middle">Configuration</text>
+      <rect class="chip" x="808" y="90" width="120" height="26" rx="13"/><text class="ct" x="868" y="107" text-anchor="middle">Scheduler</text>
+      <rect class="chip" x="936" y="90" width="124" height="26" rx="13"/><text class="ct" x="998" y="107" text-anchor="middle">Demo check</text>
+    </g>
+    <!-- api -->
+    <rect class="bx" x="150" y="172" width="925" height="76" rx="10"/>
+    <text class="h1" x="166" y="194">FastAPI (uvicorn :8010) · main.py</text>
+    <text class="h2" x="166" y="214">REST /api/* · identity via X-User header · role checks + officer scope on every endpoint · 403s audited</text>
+    <text class="h2" x="166" y="232">Serves the built SPA and this guide · Swagger at /docs · daily auto-scheduler task (off by default for repeatable demos)</text>
+    <path class="ar2" d="M612,128 V170"/><text class="al" x="620" y="153">fetch /api · JSON</text>
+    <!-- domain -->
+    <rect class="bx" x="150" y="314" width="295" height="146" rx="10"/>
+    <text class="h1" x="166" y="336">Rules engine · engine.py</text>
+    <text class="h2" x="166" y="356">• Inclusive window eligibility</text>
+    <text class="h2" x="166" y="373">• Idempotent scheduler (policy + cycle)</text>
+    <text class="h2" x="166" y="390">• Explainable price band, NCB, IDV</text>
+    <text class="h2" x="166" y="407">• Risk flags · cross-sell (max 2)</text>
+    <text class="h2" x="166" y="424">• Priority score with reasons</text>
+    <text class="h2" x="166" y="441">• Underwriter-review trigger</text>
+    <rect class="bxa" x="465" y="314" width="300" height="146" rx="10"/>
+    <text class="h1" x="481" y="336">AI layer · ai.py</text>
+    <text class="h2" x="481" y="356">• Grounding facts builder (PII masked)</text>
+    <text class="h2" x="481" y="373">• Prompts + strict JSON schemas</text>
+    <text class="h2" x="481" y="390">• Briefing · drafts · intent · copilot</text>
+    <text class="h2" x="481" y="407">• Numeric + wording grounding check</text>
+    <text class="h2" x="481" y="424">• Template fallback on any failure</text>
+    <text class="h2" x="481" y="441">• Logs every prompt/output/latency</text>
+    <rect class="bxd" x="785" y="314" width="290" height="146" rx="10"/>
+    <text class="h1" x="801" y="336">Workflow &amp; governance</text>
+    <text class="h2" x="801" y="356">• Task / intent / follow-up state machine</text>
+    <text class="h2" x="801" y="373">• Review gate: approve before contact</text>
+    <text class="h2" x="801" y="390">• Underwriter approve / refer</text>
+    <text class="h2" x="801" y="407">• Audit log (immutable append)</text>
+    <text class="h2" x="801" y="424">• Runtime config (.env reload)</text>
+    <text class="h2" x="801" y="441">• Seed: core 12 / full 112</text>
+    <path class="ar" d="M297,248 V312"/><path class="ar" d="M615,248 V312"/><path class="ar" d="M930,248 V312"/>
+    <!-- data -->
+    <rect class="bxd" x="150" y="522" width="295" height="96" rx="10"/>
+    <text class="h1" x="166" y="544">SQLite · data/moto.db</text>
+    <text class="h2" x="166" y="564">users · policies · claims · tasks</text>
+    <text class="h2" x="166" y="581">contact_attempts · drafts · ai_outputs</text>
+    <text class="h2" x="166" y="598">audit_log · config · scheduler_runs</text>
+    <rect class="bxa" x="465" y="522" width="300" height="96" rx="10"/>
+    <text class="h1" x="481" y="544">LLM providers (switchable)</text>
+    <text class="h2" x="481" y="564">TCS GenAI Lab: LiteLLM, OpenAI-compatible</text>
+    <text class="h2" x="481" y="581">   default model gpt-4.1-mini</text>
+    <text class="h2" x="481" y="598">Anthropic Claude: official SDK</text>
+    <rect class="bxe" x="785" y="522" width="290" height="96" rx="10"/>
+    <text class="h1" x="801" y="544">Integrations (mocked for demo)</text>
+    <text class="h2" x="801" y="564">Policy admin system: renewal initiation</text>
+    <text class="h2" x="801" y="581">Customer channels: phone / email / WA</text>
+    <text class="h2" x="801" y="598">(SSO, notification service: future)</text>
+    <path class="ar" d="M297,460 V520"/><path class="ar" d="M615,460 V520"/><text class="al" x="623" y="496">HTTPS · JSON schema</text>
+    <path class="ar" d="M930,460 V520"/><path class="ar" d="M465,440 C 430,480 400,490 380,520"/>
+  </svg>
+  </div>
+  <div class="grid3" style="margin-top:16px">
+    <div class="panel"><h3 style="margin-top:0">Frontend</h3><ul class="tight">
+      <li>React 18, TypeScript, Vite; no UI kit. Custom glass and neon design system in <code>styles.css</code>.</li>
+      <li>Hash routing; fonts bundled locally (works offline).</li>
+      <li><code>Copilot.tsx</code>: AI orb, Ask MOTO drawer (Ctrl+K), mission brief.</li>
+      <li><code>pages/*</code>: Queue, TaskCockpit, Portfolio (radar), Scheduler, Dashboard, Audit, Settings, DemoCheck.</li>
+    </ul></div>
+    <div class="panel"><h3 style="margin-top:0">Backend</h3><ul class="tight">
+      <li>Python 3.12, FastAPI, Pydantic, sqlite3 (standard library).</li>
+      <li><code>main.py</code> API + RBAC · <code>engine.py</code> rules · <code>ai.py</code> LLM · <code>db.py</code> schema and audit · <code>seed*.py</code> data · <code>config.py</code> settings.</li>
+      <li>LLM calls run outside DB transactions; AI logging opens a short write.</li>
+    </ul></div>
+    <div class="panel"><h3 style="margin-top:0">Why this shape</h3><ul class="tight">
+      <li>One process, one port, one file DB: zero-friction local demo.</li>
+      <li>Deterministic rules plus fixed business date give repeatable acceptance tests.</li>
+      <li>LLM is optional at runtime, so the demo can't be blocked by the network.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================================================ AI -->
+<section id="ai">
+  <h2><span class="n">08</span>AI touchpoints &amp; guardrails</h2>
+  <p class="lead">Every AI output is advisory. Rules decide eligibility; officers decide outreach and outcomes; underwriters decide out-of-band prices.</p>
+  <div class="panel">
+  <table>
+    <tr><th>Stage</th><th>AI does</th><th>Implementation</th><th>Guardrail</th></tr>
+    <tr><td>Task creation</td><td>Priority ordering</td><td><span class="tag t-cyan">rules</span> explainable score: expiry urgency, claims, tenure, price change, open claim, channel</td><td>Never changes eligibility; reasons shown on every card</td></tr>
+    <tr><td>Queue</td><td>AI mission brief: call order and one thing to say</td><td><span class="tag t-violet">LLM</span> copilot over the user's scoped workspace</td><td>Workspace pre-filtered by role/scope; action links validated against real task IDs</td></tr>
+    <tr><td>Task open</td><td>Plain-language coverage briefing</td><td><span class="tag t-violet">LLM</span> JSON schema: headline, points with <code>source_fields</code>, NCB and claims explanation, talking points</td><td>Only recorded fields; each point shows its source fields</td></tr>
+    <tr><td>Prep</td><td>Risk flags, renewal price band, next best action</td><td><span class="tag t-cyan">rules</span> deterministic and explainable</td><td>Indicative only; underwriter outside band; max 2 add-ons, never one already held</td></tr>
+    <tr><td>Draft</td><td>Call script / email / WhatsApp in preferred channel and tone</td><td><span class="tag t-violet">LLM</span> on customer-safe facts (internal fields removed)</td><td><b>Grounding check</b> flags any figure not on record, multi-year-term claims and internal terms; <b>officer must approve</b> before contact</td></tr>
+    <tr><td>Outcome capture</td><td>Call notes → intent, follow-up date, decline reason</td><td><span class="tag t-violet">LLM</span> resolves relative dates against the business date</td><td>Suggestion only; officer confirms; server validates date &gt; business date and &lt; expiry</td></tr>
+    <tr><td>Anytime</td><td>Ask MOTO copilot (Q&amp;A, objection handling)</td><td><span class="tag t-violet">LLM</span> with optional task focus</td><td>Scoped workspace; 403 if focus task not owned</td></tr>
+    <tr><td>Monitoring</td><td>AI acceptance, human override rate</td><td><span class="tag t-cyan">rules</span> from draft edit ratios</td><td>Full prompt/output trace for compliance</td></tr>
+  </table>
+  </div>
+  <h3>Cross-cutting safeguards</h3>
+  <div class="grid2">
+    <div class="panel"><ul class="tight">
+      <li><b>PII masking:</b> phone and email never enter prompts; customer addressed by first name only.</li>
+      <li><b>Structured outputs:</b> every call requests a strict JSON schema, so no free-text parsing.</li>
+      <li><b>Fallback:</b> any LLM error, timeout or refusal switches that call to a deterministic template built from the same facts, and it is labelled as a fallback.</li>
+    </ul></div>
+    <div class="panel"><ul class="tight">
+      <li><b>Traceability:</b> <code>ai_outputs</code> stores the prompt, output, model, live/fallback, latency and error. <code>audit_log</code> stores the AI draft vs the officer's final text and an edit ratio.</li>
+      <li><b>Secrets:</b> keys live only in <code>backend/.env</code>; the UI shows masked hints; key changes are audited without values.</li>
+      <li><b>Claude option:</b> <code>claude-opus-5-5</code>, low effort, server-side refusal fallbacks enabled.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================================================ rules -->
+<section id="rules">
+  <h2><span class="n">09</span>Rules engine details</h2>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-top:0">Eligibility &amp; idempotency</h3>
+<pre>days = expiry_date − business_date
+eligible ⇔ window_min ≤ days ≤ window_max   (30–60 incl.)
+renewal_cycle = "&lt;expiry year&gt;-R1"            (e.g. 2027-R1)
+INSERT OR IGNORE … UNIQUE(policy_id, renewal_cycle)
+→ run twice = same result (2 created, then 0 + 2 duplicates)</pre></div>
+    <div class="panel"><h3 style="margin-top:0">Indicative renewal price (explainable)</h3>
+<pre>OD_gross     = (premium − TP) / (1 − NCB)
+IDV_next     = IDV × (1 − depreciation 15/10/5% by age)
+NCB_next     = 0 if claim this policy year,
+               else next slab (0→20→25→35→45→50)
+loading      = 0% / 5% / 15% for 0 / 1 / 2+ claims in 3 yrs
+mid          = TP + OD_gross × IDV_next/IDV
+                    × (1+loading) × (1 − NCB_next)
+band         = mid ± 5%
+underwriter  = |Δ| &gt; 15%  or  2+ claims in 3 yrs</pre></div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <b>Worked examples.</b> POL-1002 Divya (no claims): NCB 35% → 45%, price falls, no underwriter needed.
+    POL-1003 Rahul (2 claims, one this year): NCB 20% → 0%, 15% loading, band ₹20,610–₹22,780, <b>+29.1%</b>, so underwriter approval is required before Renew.
+  </div>
+</section>
+
+<!-- ============================================================ data -->
+<section id="data">
+  <h2><span class="n">10</span>Data model &amp; seed data</h2>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-top:0">Outreach task (design-pack schema, extended)</h3>
+<pre>task_id, policy_id, renewal_cycle   -- UNIQUE(policy_id, cycle)
+officer_id, contact_attempts
+customer_intent   None | Renew | Follow up | Decline
+follow_up_date
+renewal_status    Not started | Renewal In Progress | Renewed | Lapsing
+task_state        Open | Completed | Closed
+decline_reason, renewal_ref, approved_draft_id
+priority_score, priority_reasons
+uw_status         Not required | Pending | Approved | Referred
+uw_premium, uw_note, uw_by, uw_at, created_on</pre></div>
+    <div class="panel"><h3 style="margin-top:0">Other tables</h3><ul class="tight">
+      <li><b>policies:</b> expiry, premium, TP tariff, IDV, NCB, tenure, add-ons, officer, contact preference, time, language, city, parking, km/yr, status</li>
+      <li><b>claims:</b> date, type, amount, status</li>
+      <li><b>contact_attempts:</b> channel, outcome, notes, business date</li>
+      <li><b>drafts:</b> AI text, final text, grounding result, edit ratio, approver</li>
+      <li><b>ai_outputs</b>, <b>audit_log</b>, <b>scheduler_runs</b>, <b>config</b>, <b>users</b></li>
+    </ul></div>
+  </div>
+  <h3>Seed datasets</h3>
+  <div class="panel">
+  <table>
+    <tr><th>Dataset</th><th>Contents</th><th>Used by</th></tr>
+    <tr><td><span class="tag t-cyan">full</span> (default)</td><td>12 design-pack policies + 100 generated policies across 6 officers: ~45 in-flight (0–29 days, tasks created on earlier days, with attempts, drafts, intents, underwriting and audit history), ~10 recently expired (Renewed / Lapsed), ~45 pipeline (61–150 days). <b>None generated at 30–60 days</b>, so the demo run stays exact.</td><td>Demo Check, Reset · full portfolio</td></tr>
+    <tr><td><span class="tag t-slate">core</span></td><td>Only the 12 design-pack policies, 7 claims, 3 officers</td><td>Reset · core 12</td></tr>
+  </table>
+  </div>
+  <div class="callout c-amber" style="margin-top:14px"><b>Design-pack correction.</b> The pack listed POL-1005/1006/1009/1011 at 45/55/35/42 days. That is inside the 30–60 window and contradicts "only POL-1002 and POL-1003 qualify". They are re-dated to 75/20/25/100 days so the 29/30/60/61 edge cases behave as specified (see <code>seed.py</code>).</div>
+</section>
+
+<!-- ============================================================ API -->
+<section id="api">
+  <h2><span class="n">11</span>API reference</h2>
+  <p class="lead">All endpoints need the <code>X-User</code> header (persona ID). Full interactive schema at <code>/docs</code>.</p>
+  <div class="grid2">
+    <div class="panel"><table>
+      <tr><th>Method / path</th><th>Purpose</th></tr>
+      <tr><td class="mono">POST /api/scheduler/run</td><td>Run the renewal check (idempotent)</td></tr>
+      <tr><td class="mono">GET /api/scheduler/runs</td><td>Run history with per-policy results</td></tr>
+      <tr><td class="mono">GET /api/policies[/{id}]</td><td>Scoped portfolio · policy + claims + insights</td></tr>
+      <tr><td class="mono">GET /api/tasks?view=</td><td>active · followup · closed · all (scoped)</td></tr>
+      <tr><td class="mono">GET /api/tasks/{id}</td><td>Cockpit bundle: task, policy, claims, insights, drafts, attempts</td></tr>
+      <tr><td class="mono">POST …/summary</td><td>AI coverage briefing</td></tr>
+      <tr><td class="mono">POST …/draft</td><td>AI draft (call / email / whatsapp) + grounding</td></tr>
+      <tr><td class="mono">POST …/draft/approve</td><td>Officer approval (422 on unverified figures unless acknowledged)</td></tr>
+      <tr><td class="mono">POST …/contact</td><td>Log attempt (409 without approved draft)</td></tr>
+      <tr><td class="mono">POST …/parse-notes</td><td>AI notes → intent suggestion</td></tr>
+      <tr><td class="mono">POST …/intent</td><td>Renew / Follow up / Decline (409 if underwriter pending)</td></tr>
+    </table></div>
+    <div class="panel"><table>
+      <tr><th>Method / path</th><th>Purpose</th></tr>
+      <tr><td class="mono">POST …/underwrite</td><td>Underwriter approve (with premium) / refer</td></tr>
+      <tr><td class="mono">POST …/reassign</td><td>Team lead reassignment</td></tr>
+      <tr><td class="mono">POST /api/copilot</td><td>Ask MOTO (optional task focus)</td></tr>
+      <tr><td class="mono">GET /api/dashboard</td><td>Team KPIs + AI governance</td></tr>
+      <tr><td class="mono">GET /api/audit · /api/ai/outputs</td><td>Audit log · AI prompt/output trace</td></tr>
+      <tr><td class="mono">GET|PUT /api/config</td><td>Window, business date, auto-scheduler (admin)</td></tr>
+      <tr><td class="mono">GET|PUT /api/ai/config</td><td>LLM provider / model / key, hot-reloaded (admin)</td></tr>
+      <tr><td class="mono">POST /api/ai/test · GET /api/ai/models</td><td>Connection test · gateway model list</td></tr>
+      <tr><td class="mono">POST /api/demo/reset?dataset=</td><td>full | core (admin, lead)</td></tr>
+      <tr><td class="mono">GET /api/health · /api/users · /api/me</td><td>Status, personas with workload counts</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- ============================================================ config -->
+<section id="config">
+  <h2><span class="n">12</span>Configuration</h2>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-top:0">backend/.env</h3>
+<pre>LLM_PROVIDER=openai_compatible     # | anthropic | none
+GENAI_API_BASE_URL=https://genailab.tcs.in/v1
+GENAI_API_KEY=sk-…                 # LiteLLM virtual key
+GENAI_MODEL=azure/genailab-maas-gpt-4.1-mini
+ANTHROPIC_API_KEY=                 # or `ant auth login`
+ANTHROPIC_MODEL=claude-opus-5-5
+ANTHROPIC_EFFORT=low
+LLM_TIMEOUT=60</pre>
+    <p style="color:var(--muted);font-size:13px;margin:10px 0 0">Editable from <b>Configuration → AI provider</b>. Changes are written to <code>.env</code> and applied immediately, with no restart.</p></div>
+    <div class="panel"><h3 style="margin-top:0">Runtime configuration (UI, stored in DB)</h3><ul class="tight">
+      <li><b>Business date:</b> 2026-12-18 (fixed for repeatable tests)</li>
+      <li><b>Window:</b> start 30, end 60 (inclusive; start ≤ end)</li>
+      <li><b>Daily auto-scheduler:</b> off by default</li>
+      <li>Every change is written to the audit log (before and after)</li>
+    </ul>
+    <h3>Model choice</h3><ul class="tight">
+      <li><code>gpt-4.1-mini</code>: ~1.5–5 s per call, good default for a live demo</li>
+      <li><code>genailab-maas-gpt-5.4</code> / Claude Opus 5.5: richer wording, slower</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================================================ trace -->
+<section id="trace">
+  <h2><span class="n">13</span>Requirement traceability</h2>
+  <div class="panel">
+  <table>
+    <tr><th>Problem statement / design pack</th><th>Where it's met</th><th></th></tr>
+    <tr><td>One outreach task per renewal cycle</td><td>UNIQUE(policy_id, renewal_cycle) + INSERT OR IGNORE; Run 2 = 0 created</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Configurable 30–60 day window, fixed demo date</td><td>Configuration page; inclusive bounds; business date in config</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Limit each officer to assigned policies</td><td>Server-side scope on every endpoint and copilot workspace; 403 audited</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Officer review before outreach</td><td>Contact logging returns 409 until a draft is approved</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Drafts use recorded terms</td><td>Grounded facts only + grounding check + customer-safe facts</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Renewal initiation follows captured intent</td><td>Renewal starts only on a confirmed Renew intent (after contact, and after underwriter approval if flagged)</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Plain-language coverage account</td><td>AI coverage briefing with source tags</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Record renew / follow up / decline; follow-up creates a dated queue action</td><td>Intent capture + Follow-ups tab, due/overdue sorted first</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Separate fields: attempts, intent, follow-up date, renewal status</td><td>tasks table + contact_attempts</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Seed 29 / 30 / 60 / 61 days; demo check</td><td>Seed data + one-click Demo Check (10 steps)</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Personas: underwriter, team lead, compliance, config admin</td><td>Underwriter approval gate, Command Deck, Audit &amp; AI trace, Configuration</td><td><span class="tag t-lime">done</span></td></tr>
+    <tr><td>Integrations: policy admin, notification channels</td><td>Mocked: renewal reference generated; channels logged, not sent</td><td><span class="tag t-amber">mocked</span></td></tr>
+    <tr><td>API gateway + SSO</td><td>Persona header for demo; scope enforced server-side</td><td><span class="tag t-amber">demo auth</span></td></tr>
+  </table>
+  </div>
+</section>
+
+<!-- ============================================================ limits -->
+<section id="limits">
+  <h2><span class="n">14</span>Known limitations (be upfront if asked)</h2>
+  <div class="panel"><ul class="tight">
+    <li>Authentication is persona selection (<code>X-User</code>), not SSO. Fine for a local demo; a real deployment needs an identity provider.</li>
+    <li>Policy admin system and customer channels are mocked: no message is actually sent.</li>
+    <li>Pricing is an explainable heuristic (IRDAI-style TP tariff, simplified depreciation and loading), not an actuarial model; GST is excluded.</li>
+    <li>Generated history in the full dataset (drafts, attempts) is labelled <i>template-engine (seeded history)</i>, not presented as live AI output.</li>
+    <li>SQLite and a single process: right for a laptop demo, not for concurrent production load.</li>
+  </ul></div>
+</section>
+
+<!-- ============================================================ next -->
+<section id="next">
+  <h2><span class="n">15</span>Next iterations (backlog)</h2>
+  <div class="grid3">
+    <div class="panel"><b>Live call mode</b><br><span style="color:var(--muted)">Streaming suggestions and objection handling while the officer types notes; Whisper (available on the gateway) for voice notes.</span></div>
+    <div class="panel"><b>Retention offers</b><br><span style="color:var(--muted)">AI timing and offer for declined or undecided customers, avoiding double contact (design-pack follow-up touchpoint).</span></div>
+    <div class="panel"><b>Renewal galaxy</b><br><span style="color:var(--muted)">3D portfolio view; churn-driver analytics and decline-reason clustering for the team lead.</span></div>
+  </div>
+</section>
+
+<footer>MOTO · AI Friday Season 3 · Team guide generated 18 Dec 2026 · Synthetic data only · Source: <code>moto-insurance-portal/</code></footer>
+</main>
+</div>
+</body>
+</html>
